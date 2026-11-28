@@ -2164,7 +2164,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.13";
+const GENERATOR_VERSION = "130.14";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -4018,6 +4018,20 @@ function generatePlan(){
 // Clé rp_star    : id du programme favori (lancé automatiquement)
 // =======================================================================
 function loadLibrary(){try{return JSON.parse(localStorage.getItem('rp_library')||'[]');}catch(e){return[];}}
+
+// Retirer les steps calculés avant sérialisation (recalculés au chargement par _hydrateExternalProg)
+// Réduit drastiquement la taille : 500KB → ~30KB pour un programme marathon 18 semaines
+function _stripProgSteps(p){
+  if(!p || !p.weeks) return p;
+  var clone = JSON.parse(JSON.stringify(p));
+  clone.weeks.forEach(function(wk){
+    (wk.sessions||[]).forEach(function(sess){
+      delete sess.steps;
+    });
+  });
+  return clone;
+}
+
 function saveLibrary(lib){
   try{
     localStorage.setItem('rp_library',JSON.stringify(lib));
@@ -4239,15 +4253,16 @@ function saveNewProgToLibrary(p){
   var pendingId;
   try { pendingId = localStorage.getItem('rp_pending_new_id'); } catch(e){}
 
+  var pStripped = _stripProgSteps(p);
   if(pendingId){
     var existIdx = lib.findIndex(function(e){ return e.id === pendingId; });
     if(existIdx >= 0){
-      lib[existIdx].prog = p;
+      lib[existIdx].prog = pStripped;
       lib[existIdx].done = {};
       lib[existIdx].train = {};
       lib[existIdx].history = [];
     } else {
-      lib.unshift({ id: pendingId, prog: p, done: {}, train: {}, history: [] });
+      lib.unshift({ id: pendingId, prog: pStripped, done: {}, train: {}, history: [] });
     }
     targetId = pendingId;
     try { localStorage.removeItem('rp_pending_new_id'); } catch(e){}
@@ -4256,7 +4271,7 @@ function saveNewProgToLibrary(p){
     if(activeId){
       var idx = lib.findIndex(function(e){ return e.id === activeId; });
       if(idx >= 0){
-        lib[idx].prog = p;
+        lib[idx].prog = pStripped;
         lib[idx].done = {};
         lib[idx].train = {};
         lib[idx].history = [];
@@ -4265,7 +4280,7 @@ function saveNewProgToLibrary(p){
     }
     if(!targetId){
       var newId = 'prog_' + Date.now();
-      lib.unshift({ id: newId, prog: p, done: {}, train: {}, history: [] });
+      lib.unshift({ id: newId, prog: pStripped, done: {}, train: {}, history: [] });
       targetId = newId;
     }
   }
@@ -4422,7 +4437,9 @@ function syncActiveToLibrary(){
   var lib = loadLibrary();
   var idx = lib.findIndex(function(e){ return e.id === id; });
   if(idx < 0) return;
-  if(PROG) lib[idx].prog = PROG;
+  // Ne pas réécrire prog si déjà présent (steps stripped à la création)
+  // Mettre à jour uniquement done/train/history pour éviter le dépassement quota
+  if(PROG && !lib[idx].prog) lib[idx].prog = _stripProgSteps(PROG);
   lib[idx].done = DONE;
   lib[idx].train = TRAIN_DATA;
   lib[idx].history = RACE_HISTORY;
@@ -8318,7 +8335,7 @@ function openPartialQuestionnaire(saved, missingFields){
               var mergedProg = mergePrograms(PROG, newProg);
               mergedProg.generatorVersion = GENERATOR_VERSION;
               PROG = mergedProg;
-              starEntry.prog = mergedProg;
+              starEntry.prog = _stripProgSteps(mergedProg);
               saveLibrary(lib);
               var kept = mergedProg._pastWeeksKept || 0;
               setTimeout(function(){ toast('🔄 Programme mis à jour v'+GENERATOR_VERSION+(kept>0?' · '+kept+' sem. passées conservées':'')+' ✓'); }, 600);
@@ -8326,9 +8343,9 @@ function openPartialQuestionnaire(saved, missingFields){
           }
         } catch(e){}
       }
-      // Hydrater les programmes externes (importés sans generatorVersion) avant affichage
-      var isImportedAtLoad = !!PROG._source || !PROG.generatorVersion;
-      if(isImportedAtLoad) PROG = _hydrateExternalProg(PROG);
+      // Hydrater les steps si absents (stripped à la sauvegarde, ou programme externe)
+      var needsHydration = !PROG.weeks || !PROG.weeks[0] || !(PROG.weeks[0].sessions||[])[0] || !(PROG.weeks[0].sessions||[])[0].steps;
+      if(needsHydration) PROG = _hydrateExternalProg(PROG);
       renderPlan(PROG);
       showScreen('screen-plan');
       return;
