@@ -2164,7 +2164,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.15";
+const GENERATOR_VERSION = "130.16-diag";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -8300,6 +8300,18 @@ function openPartialQuestionnaire(saved, missingFields){
   // Déterminer quel programme ouvrir au démarrage
   var starId = getStarId();
   var lib = loadLibrary();
+
+  // === DIAGNOSTIC TEMPORAIRE ===
+  setTimeout(function(){
+    var diagLib = loadLibrary();
+    var diagStar = localStorage.getItem('rp_star');
+    var diagActive = localStorage.getItem('rp_active');
+    var libIds = diagLib.map(function(e){ return e.id + (e.prog&&e.prog.weeks?'✓':'✗'); }).join(', ');
+    var entry = diagLib.find(function(e){ return e.id === diagStar; });
+    var msg = 'DIAG v130.15\nstar=' + diagStar + '\nactive=' + diagActive + '\nlib=[' + libIds + ']\nmatch=' + (entry?'OUI':'NON') + (entry?' weeks='+(entry.prog&&entry.prog.weeks?entry.prog.weeks.length:'?'):'');
+    alert(msg);
+  }, 1500);
+  // === FIN DIAGNOSTIC ===
 
   // Fallback : si la lib est vide mais rp_prog existe (Android peut vider le localStorage partiellement),
   // reconstruire la lib depuis rp_prog
