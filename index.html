@@ -2164,7 +2164,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.14";
+const GENERATOR_VERSION = "130.15";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -8318,6 +8318,12 @@ function openPartialQuestionnaire(saved, missingFields){
   // Programme favori défini → lancer directement
   if(starId){
     var starEntry = lib.find(function(e){ return e.id === starId; });
+    // Si rp_star pointe vers un id absent de la lib (désynchronisation), fallback sur premier de la lib
+    if(!starEntry && lib.length > 0){
+      starEntry = lib[0];
+      setStarId(lib[0].id);
+      setActiveId(lib[0].id);
+    }
     if(starEntry && starEntry.prog && starEntry.prog.weeks){
       PROG = starEntry.prog;
       DONE = starEntry.done || {};
