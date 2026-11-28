@@ -2164,7 +2164,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.17-diag";
+const GENERATOR_VERSION = "130.18";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -4021,12 +4021,13 @@ function loadLibrary(){try{return JSON.parse(localStorage.getItem('rp_library')|
 
 // Retirer les steps calculés avant sérialisation (recalculés au chargement par _hydrateExternalProg)
 // Réduit drastiquement la taille : 500KB → ~30KB pour un programme marathon 18 semaines
+// IMPORTANT : ne pas stripper les sessions renfo (leurs steps contiennent les exercices, non reconstructibles)
 function _stripProgSteps(p){
   if(!p || !p.weeks) return p;
   var clone = JSON.parse(JSON.stringify(p));
   clone.weeks.forEach(function(wk){
     (wk.sessions||[]).forEach(function(sess){
-      delete sess.steps;
+      if(sess.type !== 'renfo') delete sess.steps;
     });
   });
   return clone;
@@ -4849,8 +4850,9 @@ function buildSessHTML(sess,wn,si){
 
   // Renforcement: rendu spécial avec cartes exercice cochables
   if(sess.type==='renfo'){
-    const totalExos=sess.steps.filter(s=>s.exo).length;
-    const exoHTML=sess.steps.filter(st=>st.exo).map((st,ei)=>{
+    const steps=sess.steps||[];
+    const totalExos=steps.filter(s=>s.exo).length;
+    const exoHTML=steps.filter(st=>st.exo).map((st,ei)=>{
       const exoKey=sess.id+'_exo'+ei;
       const exoDone=!!(DONE[exoKey]);
       const muscleShort=(st.exo.muscle||'').split('·')[0].trim();
@@ -8376,11 +8378,21 @@ function openPartialQuestionnaire(saved, missingFields){
           }
         } catch(e){}
       }
-      // Hydrater les steps si absents (stripped à la sauvegarde, ou programme externe)
-      var needsHydration = !PROG.weeks || !PROG.weeks[0] || !(PROG.weeks[0].sessions||[])[0] || !(PROG.weeks[0].sessions||[])[0].steps;
+      // Hydrater les steps si absents — uniquement pour les programmes externes (sans generatorVersion)
+      // Les programmes natifs (avec generatorVersion) peuvent s'afficher sans steps grâce au fallback de buildSessHTML
+      var isNative = !!(PROG.generatorVersion);
+      var firstSess = PROG.weeks && PROG.weeks[0] && (PROG.weeks[0].sessions||[])[0];
+      var hasSteps = firstSess && firstSess.steps && firstSess.steps.length > 0;
+      var needsHydration = !isNative && !hasSteps;
       if(needsHydration) PROG = _hydrateExternalProg(PROG);
-      renderPlan(PROG);
-      showScreen('screen-plan');
+      try {
+        renderPlan(PROG);
+        showScreen('screen-plan');
+      } catch(e) {
+        // Si renderPlan échoue, afficher un toast et passer à la Home
+        setTimeout(function(){ toast('⚠️ Erreur affichage programme: '+e.message); }, 300);
+        renderHome();
+      }
       return;
     }
   }
