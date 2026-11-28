@@ -2164,7 +2164,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.16-diag";
+const GENERATOR_VERSION = "130.16";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -4072,16 +4072,22 @@ function migrateOldProg(){
     const p = JSON.parse(old);
     if(!p || !p.weeks) return;
     // Vérifier si déjà migré
-    if(lib.some(function(e){ return e.id === 'legacy'; })) return;
+    if(lib.some(function(e){ return e.id === 'legacy'; })){
+      // Déjà migré mais rp_prog encore présent → le supprimer pour libérer de la place
+      try { localStorage.removeItem('rp_prog'); } catch(e2){}
+      return;
+    }
     const entry = {
       id: 'legacy',
-      prog: p,
+      prog: _stripProgSteps(p), // stripper les steps pour économiser le quota
       done: JSON.parse(localStorage.getItem('rp_done')||'{}'),
       train: JSON.parse(localStorage.getItem('rp_train')||'{}'),
       history: JSON.parse(localStorage.getItem('rp_history')||'[]')
     };
     lib.unshift(entry);
     saveLibrary(lib);
+    // Supprimer rp_prog AVANT setStarId pour libérer de la place (évite QuotaExceededError)
+    try { localStorage.removeItem('rp_prog'); } catch(e2){}
     // Définir comme actif et favori par défaut
     setActiveId('legacy');
     setStarId('legacy');
@@ -8297,21 +8303,19 @@ function openPartialQuestionnaire(saved, missingFields){
   // Migration : si rp_prog existe et pas encore de librairie, migrer
   migrateOldProg();
 
+  // Libérer rp_prog si la migration est déjà faite (il n'est plus nécessaire)
+  // Cela libère ~500KB et permet à setStarId de fonctionner
+  try {
+    var _lib0 = loadLibrary();
+    if(_lib0.length > 0 && localStorage.getItem('rp_prog')){
+      localStorage.removeItem('rp_prog');
+    }
+  } catch(e){}
+
   // Déterminer quel programme ouvrir au démarrage
   var starId = getStarId();
   var lib = loadLibrary();
 
-  // === DIAGNOSTIC TEMPORAIRE ===
-  setTimeout(function(){
-    var diagLib = loadLibrary();
-    var diagStar = localStorage.getItem('rp_star');
-    var diagActive = localStorage.getItem('rp_active');
-    var libIds = diagLib.map(function(e){ return e.id + (e.prog&&e.prog.weeks?'✓':'✗'); }).join(', ');
-    var entry = diagLib.find(function(e){ return e.id === diagStar; });
-    var msg = 'DIAG v130.15\nstar=' + diagStar + '\nactive=' + diagActive + '\nlib=[' + libIds + ']\nmatch=' + (entry?'OUI':'NON') + (entry?' weeks='+(entry.prog&&entry.prog.weeks?entry.prog.weeks.length:'?'):'');
-    alert(msg);
-  }, 1500);
-  // === FIN DIAGNOSTIC ===
 
   // Fallback : si la lib est vide mais rp_prog existe (Android peut vider le localStorage partiellement),
   // reconstruire la lib depuis rp_prog
