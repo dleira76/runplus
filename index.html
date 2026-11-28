@@ -2164,7 +2164,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.19";
+const GENERATOR_VERSION = "130.20";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -8314,16 +8314,6 @@ function openPartialQuestionnaire(saved, missingFields){
     }
   } catch(e){}
 
-  // === DIAGNOSTIC ===
-  setTimeout(function(){
-    var dLib = loadLibrary();
-    var dStar = localStorage.getItem('rp_star');
-    var dActive = localStorage.getItem('rp_active');
-    var dProg = localStorage.getItem('rp_prog');
-    var libIds = dLib.map(function(e){ return e.id+'('+(e.prog&&e.prog.weeks?e.prog.weeks.length+'sem':'NO')+')'; }).join(', ');
-    alert('DIAG 130.16\nstar='+dStar+'\nactive='+dActive+'\nrp_prog='+(dProg?Math.round(dProg.length/1024)+'KB':'null')+'\nlib=['+libIds+']');
-  }, 1500);
-  // === FIN DIAGNOSTIC ===
 
   // Déterminer quel programme ouvrir au démarrage
   var starId = getStarId();
