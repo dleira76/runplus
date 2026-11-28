@@ -2164,7 +2164,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.18";
+const GENERATOR_VERSION = "130.19";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -4730,7 +4730,7 @@ function renderPlan(prog){
 
     // Séances à afficher : sessions originales + renfo injectés à la volée si switch activé
     let displaySessions = wk.sessions;
-    if(_renfoSwitchEnabled && isImportedPlan){
+    if(typeof _renfoSwitchEnabled !== 'undefined' && _renfoSwitchEnabled && isImportedPlan){
       const injected = makeImportedRenfoSessions(wk.num, wk.phase, _renfoCountPref, weeks.length);
       if(injected.length > 0){
         // Attribuer des IDs temporaires pour le rendu (non persistés)
@@ -8463,14 +8463,30 @@ if('serviceWorker' in navigator) {
   // Scope explicite /runplus/ pour que le SW contrôle bien les pages de l'app
   navigator.serviceWorker.register('/runplus/sw.js', { scope: '/runplus/' })
     .then(reg => {
+      // Forcer la vérification immédiate d'une mise à jour
+      reg.update();
       // Vérifier si une mise à jour est disponible toutes les 60s (au lieu d'attendre une navigation)
       setInterval(() => reg.update(), 60000);
+      // Si un nouveau SW est en attente, l'activer immédiatement
+      if(reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      reg.addEventListener('updatefound', () => {
+        const newWorker = reg.installing;
+        if(newWorker) {
+          newWorker.addEventListener('statechange', () => {
+            if(newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              newWorker.postMessage({ type: 'SKIP_WAITING' });
+            }
+          });
+        }
+      });
     })
     .catch(() => {});
-  // Recharger automatiquement quand le SW signale une mise à jour
+  // Recharger automatiquement quand le SW signale une mise à jour ou SKIP_WAITING
   navigator.serviceWorker.addEventListener('message', e => {
-    if(e.data && e.data.type === 'SW_UPDATED') window.location.reload();
+    if(e.data && (e.data.type === 'SW_UPDATED' || e.data.type === 'RELOAD')) window.location.reload();
   });
+  // Recharger si le controller change (nouveau SW activé)
+  navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
 }
 
 // Demander la persistence du storage au navigateur (critique sur Android/PWA)
