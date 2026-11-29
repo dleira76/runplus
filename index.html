@@ -1193,6 +1193,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
         <button class="btn-hdr btn-hdr-edit" onclick="editPlan()" title="Modifier les paramètres du programme">✏️ Modifier</button>
         <button class="btn-hdr btn-hdr-regen" onclick="regenPlan()" title="Regénérer le programme en conservant tous les paramètres">🔄 Regénérer</button>
         <button class="btn-hdr-reset" onclick="openResetModal()" title="Remettre le programme à zéro (semaine 1) en conservant les courses sous forme de courses libres">↺ Reset</button>
+        <button class="btn-hdr btn-hdr-redate" onclick="openRedateModal()" title="Changer la date de début du programme sans effacer les données">📅 Recaler</button>
       </div>
       <div class="plan-hdr-sep"></div>
       <!-- Groupe 2 : Fichier -->
@@ -1229,6 +1230,21 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
       <div class="reset-modal-btns">
         <button class="reset-cancel-btn" onclick="closeResetModal()">Annuler</button>
         <button class="reset-confirm-btn" onclick="confirmReset()">Remettre à zéro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Recaler la date de début -->
+  <div id="redateOverlay" onclick="if(event.target===this)closeRedateModal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;align-items:center;justify-content:center">
+    <div style="background:var(--bg);border:1.5px solid var(--border);border-radius:16px;padding:24px 20px;width:min(340px,90vw);box-shadow:0 8px 32px rgba(0,0,0,.18)">
+      <h3 style="margin:0 0 8px;font-size:17px;font-weight:800;color:var(--fg)">📅 Recaler le programme</h3>
+      <p style="margin:0 0 16px;font-size:13px;color:var(--fg-muted);line-height:1.5">Toutes les semaines seront décalées en conservant les données d'entraînement.</p>
+      <label style="display:block;font-size:13px;font-weight:700;color:var(--fg);margin-bottom:6px">Date de début de la semaine 1</label>
+      <input type="date" id="inp-redate" oninput="_updateRedateHint()" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg);color:var(--fg);margin-bottom:6px">
+      <div id="redate-hint" style="font-size:12px;color:var(--fg-muted);margin-bottom:16px;min-height:18px"></div>
+      <div style="display:flex;gap:10px">
+        <button onclick="closeRedateModal()" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
+        <button onclick="confirmRedate()" style="flex:1;padding:10px;border-radius:10px;border:none;background:var(--accent,#4f7af8);color:#fff;font-size:14px;font-weight:700;cursor:pointer">Recaler ✓</button>
       </div>
     </div>
   </div>
@@ -2164,7 +2180,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.22";
+const GENERATOR_VERSION = "130.23";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -4164,6 +4180,69 @@ function openResetModal(){
   setTimeout(function(){ inp.focus(); }, 50);
 }
 function closeResetModal(){ document.getElementById('resetOverlay').classList.remove('open'); }
+
+// ── RECALER LA DATE DE DÉBUT ─────────────────────────────────────────────────
+function openRedateModal(){
+  if(!PROG || !PROG.weeks) return;
+  const overlay = document.getElementById('redateOverlay');
+  const inp = document.getElementById('inp-redate');
+  // Préremplir avec la date de début actuelle du programme
+  const currentStart = PROG.weeks[0] && PROG.weeks[0].dateStart;
+  if(currentStart) inp.value = currentStart;
+  else inp.value = new Date().toISOString().slice(0,10);
+  _updateRedateHint();
+  overlay.style.display = 'flex';
+  setTimeout(()=>inp.focus(), 50);
+}
+function closeRedateModal(){
+  document.getElementById('redateOverlay').style.display = 'none';
+}
+function _updateRedateHint(){
+  const sv = document.getElementById('inp-redate').value;
+  const hint = document.getElementById('redate-hint');
+  if(!sv || !PROG){ hint.textContent=''; return; }
+  const start = new Date(sv+'T12:00:00');
+  // Aligner sur le lundi
+  const day = start.getDay();
+  if(day !== 1){
+    const diff = day === 0 ? -6 : 1 - day;
+    start.setDate(start.getDate() + diff);
+  }
+  const raceDate = PROG.raceDate ? new Date(PROG.raceDate+'T12:00:00') : null;
+  let txt = 'Semaine 1 débutera le ' + start.toLocaleDateString('fr-FR', {weekday:'long',day:'numeric',month:'long'});
+  if(raceDate){
+    const diffW = Math.round((raceDate - start) / (7*864e5));
+    txt += ' · ' + diffW + ' sem. avant la course';
+    hint.style.color = diffW < 4 ? '#c0392b' : 'var(--fg-muted)';
+  } else {
+    hint.style.color = 'var(--fg-muted)';
+  }
+  hint.textContent = txt;
+}
+function confirmRedate(){
+  if(!PROG || !PROG.weeks) return;
+  let sv = document.getElementById('inp-redate').value;
+  if(!sv){ toast('⚠ Choisis une date'); return; }
+  // Aligner sur le lundi
+  const d = new Date(sv+'T12:00:00');
+  const day = d.getDay();
+  if(day !== 1) d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+  sv = d.toISOString().slice(0,10);
+  closeRedateModal();
+  // Recaler toutes les semaines
+  PROG.weeks.forEach((wk, i) => {
+    const ws = new Date(sv+'T12:00:00');
+    ws.setDate(ws.getDate() + i * 7);
+    const we = new Date(ws); we.setDate(we.getDate() + 6);
+    wk.dateStart = ws.toISOString().slice(0,10);
+    wk.dateEnd = we.toISOString().slice(0,10);
+  });
+  PROG.startDate = sv;
+  saveProg(PROG);
+  renderPlan(PROG);
+  toast('Programme recalé ✓');
+}
+
 function _updateResetWeeksHint(){
   var sv = document.getElementById('inp-reset-startdate').value;
   var hint = document.getElementById('reset-weeks-hint');
