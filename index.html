@@ -4361,7 +4361,7 @@ function confirmReset(){
 // =======================================================================
 // PERSISTANCE
 // =======================================================================
-function saveProg(p){try{localStorage.setItem('rp_prog',JSON.stringify(p));}catch(e){}}
+function saveProg(p){try{localStorage.setItem('rp_prog',JSON.stringify(p));}catch(e){} saveCurrentProgToLibrary();}
 function loadProg(){try{return JSON.parse(localStorage.getItem('rp_prog'));}catch(e){return null;}}
 function loadDone(){try{return JSON.parse(localStorage.getItem('rp_done')||'{}');}catch(e){return{};}}
 function saveDone(){try{localStorage.setItem('rp_done',JSON.stringify(DONE));}catch(e){} syncActiveToLibrary();}
