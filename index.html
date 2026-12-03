@@ -485,6 +485,13 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
 .ics-actions{display:flex;gap:7px;justify-content:flex-end}
 .ics-cancel{background:none;border:1.5px solid var(--border);border-radius:8px;padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer;color:var(--fg-muted);font-family:var(--font)}
 .ics-ok{background:#3d7be0;border:none;border-radius:8px;padding:7px 15px;font-size:13px;font-weight:700;cursor:pointer;color:#fff;font-family:var(--font)}
+/* Watch export modal */
+.wbtn{padding:8px 10px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .15s;text-align:center}
+.wbtn.sel{border-color:var(--accent,#4f7af8);background:var(--accent,#4f7af8);color:#fff}
+.wbtn:hover:not(.sel){border-color:var(--accent,#4f7af8);color:var(--accent,#4f7af8)}
+.wstep-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:background .1s}
+.wstep-row:hover{background:var(--bg)}
+.wstep-row input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:var(--accent,#4f7af8);flex-shrink:0}
 
 @media(max-width:500px){.plan-body{padding:12px 12px 40px}}
 
@@ -1236,49 +1243,96 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
   </div>
 
   <!-- Modal Export Montre (TCX/GPX) -->
-  <div id="watchExportOverlay" onclick="if(event.target===this)closeWatchExport()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9100;align-items:center;justify-content:center;padding:16px">
-    <div style="background:var(--bg);border:1.5px solid var(--border);border-radius:16px;padding:22px 18px 18px;width:min(360px,94vw);box-shadow:0 8px 32px rgba(0,0,0,.2)">
-      <h3 style="margin:0 0 4px;font-size:17px;font-weight:800;color:var(--fg)">⌚ Export montre</h3>
-      <div id="watchSessName" style="font-size:13px;color:var(--fg-muted);margin-bottom:16px"></div>
-      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
-        <label style="font-size:13px;font-weight:700;color:var(--fg);display:flex;flex-direction:column;gap:4px">
-          Format
-          <select id="watchBrand" onchange="_watchBrandChange()" style="font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);font-family:inherit;margin-bottom:8px">
-            <option value="">— Choisir ta montre —</option>
-            <option value="garmin">Garmin (Forerunner, Fenix, Epix…)</option>
-            <option value="coros">Coros (Pace, Apex, Vertix…)</option>
-            <option value="suunto">Suunto (Race, 9, Vertical…)</option>
-            <option value="polar">Polar (Vantage, Grit X, Pacer…)</option>
-            <option value="apple">Apple Watch</option>
-            <option value="other">Autre montre GPS</option>
-          </select>
-          <select id="watchFmt" onchange="_watchFmtChange()" style="font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);font-family:inherit">
-            <option value="tcx">TCX — entraînement structuré</option>
-            <option value="gpx">GPX — universel</option>
-            <option value="audio">🎙 Audio (WAV) — voix + bips</option>
-          </select>
-        </label>
-        <div style="display:flex;gap:8px">
-          <label style="font-size:13px;font-weight:700;color:var(--fg);display:flex;flex-direction:column;gap:4px;flex:2">
+  <div id="watchExportOverlay" onclick="if(event.target===this)closeWatchExport()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9100;align-items:center;justify-content:center;padding:12px">
+    <div style="background:var(--bg);border:1.5px solid var(--border);border-radius:16px;width:min(400px,96vw);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.22);overflow:hidden">
+      <!-- En-tête -->
+      <div style="padding:18px 18px 12px;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
+          <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--fg)">⌚ Export montre</h3>
+          <button onclick="closeWatchExport()" style="border:none;background:none;font-size:20px;cursor:pointer;color:var(--fg-muted);padding:0 4px">×</button>
+        </div>
+        <div id="watchSessName" style="font-size:12px;color:var(--accent,#4f7af8);font-weight:600"></div>
+      </div>
+      <!-- Corps scrollable -->
+      <div style="overflow-y:auto;flex:1;padding:14px 18px;display:flex;flex-direction:column;gap:14px">
+
+        <!-- 1. Montre -->
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Montre</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px" id="watchBrandGrid">
+            <button class="wbtn" data-brand="garmin"  onclick="_selBrand(this)">🟢 Garmin</button>
+            <button class="wbtn" data-brand="coros"   onclick="_selBrand(this)">🔵 Coros</button>
+            <button class="wbtn" data-brand="suunto"  onclick="_selBrand(this)">🔴 Suunto</button>
+            <button class="wbtn" data-brand="polar"   onclick="_selBrand(this)">⚫ Polar</button>
+            <button class="wbtn" data-brand="apple"   onclick="_selBrand(this)">🍎 Apple Watch</button>
+            <button class="wbtn" data-brand="other"   onclick="_selBrand(this)">📡 Autre</button>
+          </div>
+        </div>
+
+        <!-- 2. Format -->
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Format</div>
+          <div style="display:flex;flex-direction:column;gap:6px" id="watchFmtBtns">
+            <button class="wbtn wfmt" data-fmt="tcx" onclick="_selFmt(this)" style="text-align:left;padding:9px 12px">
+              <span style="font-weight:700">TCX</span> <span style="font-size:11px;color:var(--fg-muted)">— Garmin Connect, Suunto, Polar, Coros</span>
+            </button>
+            <button class="wbtn wfmt" data-fmt="gpx" onclick="_selFmt(this)" style="text-align:left;padding:9px 12px">
+              <span style="font-weight:700">GPX</span> <span style="font-size:11px;color:var(--fg-muted)">— Universel, Strava, Intervals.icu</span>
+            </button>
+            <button class="wbtn wfmt" data-fmt="audio" onclick="_selFmt(this)" style="text-align:left;padding:9px 12px" id="watchFmtAudioBtn">
+              <span style="font-weight:700">🎙 Audio WAV</span> <span style="font-size:11px;color:var(--fg-muted)">— Voix + bips (Garmin, Apple Watch)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Option voix (audio uniquement) -->
+        <div id="watchVoiceRow" style="display:none">
+          <div style="font-size:11px;font-weight:700;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Options audio</div>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface)">
+            <input type="checkbox" id="watchVoiceOn" checked style="width:16px;height:16px;cursor:pointer">
+            <span style="font-size:13px;font-weight:600;color:var(--fg)">🔊 Annonces vocales</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);margin-top:6px">
+            <input type="checkbox" id="watchBipsOn" checked style="width:16px;height:16px;cursor:pointer">
+            <span style="font-size:13px;font-weight:600;color:var(--fg)">🔔 Bips de transition</span>
+          </label>
+        </div>
+
+        <!-- 4. Date/heure (TCX/GPX) -->
+        <div id="watchDateRow" style="display:flex;gap:8px">
+          <label style="font-size:12px;font-weight:700;color:var(--fg-muted);display:flex;flex-direction:column;gap:4px;flex:2">
             Date
             <input type="date" id="watchDate" style="font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg)">
           </label>
-          <label style="font-size:13px;font-weight:700;color:var(--fg);display:flex;flex-direction:column;gap:4px;flex:1">
+          <label style="font-size:12px;font-weight:700;color:var(--fg-muted);display:flex;flex-direction:column;gap:4px;flex:1">
             Heure
             <input type="time" id="watchTime" value="07:00" style="font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg)">
           </label>
         </div>
+
+        <!-- 5. Étapes sélectionnables -->
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <div style="font-size:11px;font-weight:700;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.06em">Étapes à inclure</div>
+            <div style="display:flex;gap:6px">
+              <button onclick="_watchSelAll(true)" style="font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--fg-muted)">Tout</button>
+              <button onclick="_watchSelAll(false)" style="font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--fg-muted)">Aucun</button>
+            </div>
+          </div>
+          <div id="watchSteps" style="display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto"></div>
+        </div>
+
+        <!-- 6. Instructions import -->
+        <div id="watchFmtHint" style="font-size:11.5px;color:var(--fg-muted);background:var(--surface);border-radius:8px;padding:10px 12px;line-height:1.6"></div>
+
+        <!-- Progress audio -->
+        <div id="watchAudioProgress" style="display:none;font-size:12px;color:var(--accent,#4f7af8);text-align:center;padding:6px;background:var(--surface);border-radius:8px">⏳ Génération audio en cours…</div>
       </div>
-      <div id="watchFmtHint" style="font-size:11.5px;color:var(--fg-muted);background:var(--surface);border-radius:8px;padding:8px 10px;margin-bottom:14px;line-height:1.5">
-        💡 <strong>Garmin :</strong> importe via Garmin Connect → Entraînements<br>
-        💡 <strong>Suunto / Polar :</strong> importe via l'app ou le site de la marque<br>
-        💡 <strong>Apple Watch :</strong> utilise l'app Intervals.icu ou WorkOutDoors
-      </div>
-      <div id="watchSteps" style="font-size:12px;color:var(--fg-muted);max-height:120px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:14px;line-height:1.6"></div>
-      <div id="watchAudioProgress" style="display:none;font-size:12px;color:var(--accent,#4f7af8);text-align:center;padding:8px;margin-bottom:8px">⏳ Génération audio en cours…</div>
-      <div style="display:flex;gap:10px">
-        <button onclick="closeWatchExport()" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
-        <button id="watchDlBtn" onclick="confirmWatchExport()" style="flex:1;padding:10px;border-radius:10px;border:none;background:#1a7f5a;color:#fff;font-size:14px;font-weight:700;cursor:pointer">⬇ Télécharger</button>
+
+      <!-- Pied -->
+      <div style="padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:10px">
+        <button onclick="closeWatchExport()" style="flex:1;padding:11px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
+        <button id="watchDlBtn" onclick="confirmWatchExport()" style="flex:2;padding:11px;border-radius:10px;border:none;background:#1a7f5a;color:#fff;font-size:14px;font-weight:700;cursor:pointer">⬇ Télécharger</button>
       </div>
     </div>
   </div>
@@ -2230,7 +2284,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.26";
+const GENERATOR_VERSION = "130.27";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -8251,30 +8305,49 @@ const _WATCH_IMPORT_INSTRUCTIONS = {
   }
 };
 
-function _watchBrandChange(){
-  const brand = document.getElementById('watchBrand').value;
-  const fmtSel = document.getElementById('watchFmt');
-  // Recommander TCX par défaut, sauf Coros/Suunto/Polar → TCX aussi
-  if(brand === 'garmin') fmtSel.value = 'tcx';
-  else if(brand === 'coros') fmtSel.value = 'tcx';
-  else if(brand === 'suunto') fmtSel.value = 'tcx';
-  else if(brand === 'polar') fmtSel.value = 'tcx';
-  else if(brand === 'apple') fmtSel.value = 'gpx';
-  _watchFmtChange();
+let _watchSelBrand = '';
+let _watchSelFmt = 'tcx';
+
+function _selBrand(btn){
+  _watchSelBrand = btn.dataset.brand;
+  document.querySelectorAll('#watchBrandGrid .wbtn').forEach(b => b.classList.toggle('sel', b===btn));
+  // Recommander format selon marque
+  if(_watchSelBrand==='apple') _selFmtByVal('gpx');
+  else _selFmtByVal('tcx');
+  // Audio : désactiver pour marques non supportées
+  const audioBrand = ['garmin','apple'];
+  const audioBtn = document.getElementById('watchFmtAudioBtn');
+  if(audioBtn){ audioBtn.style.opacity = audioBrand.includes(_watchSelBrand)?'1':'0.4'; audioBtn.title = audioBrand.includes(_watchSelBrand)?'':'Non supporté par cette montre'; }
+  _updateWatchHint();
 }
-function _watchFmtChange(){
-  const fmt = document.getElementById('watchFmt').value;
-  const brand = document.getElementById('watchBrand').value;
+function _selFmt(btn){
+  _watchSelFmt = btn.dataset.fmt;
+  document.querySelectorAll('#watchFmtBtns .wfmt').forEach(b => b.classList.toggle('sel', b===btn));
+  document.getElementById('watchVoiceRow').style.display = _watchSelFmt==='audio' ? 'flex' : 'none';
+  document.getElementById('watchVoiceRow').style.flexDirection = 'column';
+  document.getElementById('watchDateRow').style.display = _watchSelFmt==='audio' ? 'none' : 'flex';
+  _updateWatchHint();
+}
+function _selFmtByVal(val){
+  const btn = document.querySelector(`#watchFmtBtns .wfmt[data-fmt="${val}"]`);
+  if(btn) _selFmt(btn);
+}
+function _watchBrandChange(){ /* legacy — remplacé par _selBrand */ }
+function _watchFmtChange(){ /* legacy — remplacé par _selFmt */ }
+function _updateWatchHint(){
+  const brand = _watchSelBrand;
+  const fmt = _watchSelFmt;
   let hint = '';
-  if(brand && _WATCH_IMPORT_INSTRUCTIONS[brand]){
-    hint = _WATCH_IMPORT_INSTRUCTIONS[brand][fmt] || '';
-  }
+  if(brand && _WATCH_IMPORT_INSTRUCTIONS[brand]) hint = _WATCH_IMPORT_INSTRUCTIONS[brand][fmt] || '';
   if(!hint){
     if(fmt==='tcx') hint='💡 TCX : importe via Garmin Connect, Suunto, Polar, Coros, Training Peaks';
     else if(fmt==='gpx') hint='💡 GPX : format universel — compatible toutes montres GPS et plateformes';
     else hint='💡 Audio WAV : copie dans le dossier Musique de ta montre (Garmin, Apple Watch)';
   }
   document.getElementById('watchFmtHint').innerHTML = hint;
+}
+function _watchSelAll(val){
+  document.querySelectorAll('#watchSteps input[type=checkbox]').forEach(cb => cb.checked = val);
 }
 function openWatchExportFromHeader(){
   // Depuis le header : proposer de choisir une séance
@@ -8314,26 +8387,49 @@ function openWatchExport(){
   document.getElementById('watchDate').value = isoDate(new Date());
   document.getElementById('watchAudioProgress').style.display = 'none';
   document.getElementById('watchDlBtn').disabled = false;
-  document.getElementById('watchFmt').value = 'tcx';
-  _watchFmtChange();
-  // Résumé des étapes
+  // Reset sélections
+  _watchSelBrand = '';
+  _watchSelFmt = 'tcx';
+  document.querySelectorAll('#watchBrandGrid .wbtn').forEach(b=>b.classList.remove('sel'));
+  _selFmtByVal('tcx');
+  _updateWatchHint();
+  // Étapes cochables
   const steps = (TL_SESS.steps || []).filter(s => s.d > 0);
-  document.getElementById('watchSteps').innerHTML = steps.map((s,i) =>
-    `<div style="display:flex;gap:6px"><span style="color:var(--accent,#4f7af8);font-weight:700;min-width:18px">${i+1}.</span><span>${s.l||s.txt||s.type||'étape'} · ${fmtDurMin(s.d)}</span></div>`
-  ).join('');
+  document.getElementById('watchSteps').innerHTML = steps.map((s,i) => {
+    const info = _watchStepType(s);
+    const color = {Warmup:'#e67e22',Cooldown:'#27ae60',Active:'#3d7be0',Rest:'#95a5a6'}[info.intensity]||'#4f7af8';
+    return `<label class="wstep-row">
+      <input type="checkbox" checked data-step-idx="${i}">
+      <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
+      <span style="flex:1;font-size:12.5px;font-weight:600;color:var(--fg)">${s.l||s.txt||info.name}</span>
+      <span style="font-size:11px;color:var(--fg-muted);flex-shrink:0">${fmtDurMin(s.d)}</span>
+    </label>`;
+  }).join('');
   overlay.style.display = 'flex';
 }
 function closeWatchExport(){ document.getElementById('watchExportOverlay').style.display = 'none'; }
 
+function _watchSelectedSteps(){
+  const allSteps = (TL_SESS.steps||[]).filter(s=>s.d>0);
+  const checked = [...document.querySelectorAll('#watchSteps input[type=checkbox]')];
+  return allSteps.filter((_,i) => !checked[i] || checked[i].checked);
+}
 function confirmWatchExport(){
-  const fmt = document.getElementById('watchFmt').value;
-  if(fmt === 'audio'){ _exportGarminAudio(); return; }
+  const fmt = _watchSelFmt;
+  const selSteps = _watchSelectedSteps();
+  if(!selSteps.length){ toast('⚠ Sélectionne au moins une étape'); return; }
+  const withVoice = document.getElementById('watchVoiceOn') ? document.getElementById('watchVoiceOn').checked : true;
+  const withBips  = document.getElementById('watchBipsOn')  ? document.getElementById('watchBipsOn').checked  : true;
+  if(fmt === 'audio'){
+    _exportGarminAudio({steps: selSteps, withVoice, withBips});
+    return;
+  }
   const date = document.getElementById('watchDate').value;
   const time = document.getElementById('watchTime').value || '07:00';
   if(!date){ toast('⚠ Choisis une date'); return; }
   const startDt = new Date(date + 'T' + time + ':00');
-  if(fmt === 'tcx') _exportTCX(startDt);
-  else _exportGPX(startDt);
+  if(fmt === 'tcx') _exportTCX(startDt, selSteps);
+  else _exportGPX(startDt, selSteps);
   closeWatchExport();
 }
 
@@ -8347,9 +8443,9 @@ function _watchStepType(step){
   return {sport:'Running', intensity:'Active', name: step.l||step.txt||'Course'};
 }
 
-function _exportTCX(startDt){
+function _exportTCX(startDt, stepsOverride){
   const sess = TL_SESS;
-  const steps = (sess.steps || []).filter(s => s.d > 0);
+  const steps = stepsOverride || (sess.steps || []).filter(s => s.d > 0);
   const xml8 = d => d.toISOString().replace('.000','');
   let cur = new Date(startDt);
   // Construire les laps (un lap = une étape)
@@ -8414,9 +8510,9 @@ ${steps.map((s,i)=>{
   _watchDownload(blob, fname);
 }
 
-function _exportGPX(startDt){
+function _exportGPX(startDt, stepsOverride){
   const sess = TL_SESS;
-  const steps = (sess.steps || []).filter(s => s.d > 0);
+  const steps = stepsOverride || (sess.steps || []).filter(s => s.d > 0);
   const xml8 = d => d.toISOString().replace('.000','');
   let cur = new Date(startDt);
 
@@ -8485,10 +8581,12 @@ function _watchFallbackDl(blob, fname){
 // Génère un fichier WAV avec les annonces vocales + silences = durée réelle de la séance
 // Principe : pour chaque étape → silence(durée étape - 3s) + annonce vocale + bip
 // Compatible Garmin Forerunner 255/955, Fenix 6/7, Epix (dossier GARMIN/Music)
-async function _exportGarminAudio(){
+async function _exportGarminAudio(opts){
   const sess = TL_SESS;
   if(!sess) return;
-  const steps = (sess.steps||[]).filter(s=>s.d>0);
+  const withVoice = opts && opts.withVoice !== undefined ? opts.withVoice : true;
+  const withBips  = opts && opts.withBips  !== undefined ? opts.withBips  : true;
+  const steps = (opts && opts.steps) ? opts.steps : (sess.steps||[]).filter(s=>s.d>0);
   if(!steps.length){ toast('Aucune étape à exporter'); return; }
 
   const btn = document.getElementById('watchDlBtn');
@@ -8580,21 +8678,22 @@ async function _exportGarminAudio(){
       prog.textContent = `⏳ Étape ${i+1}/${steps.length} — ${fmtDurMin(s.d)}…`;
 
       // Bip de début d'étape
-      parts.push(bipStart);
-      parts.push(makeSilence(0.15));
+      if(withBips){ parts.push(bipStart); parts.push(makeSilence(0.15)); }
 
       // Annonce vocale au début de l'étape
-      const voiceBuf = await fetchVoiceBuffer(annoText);
-      const voiceDur = voiceBuf ? voiceBuf.duration : 0;
-
-      if(voiceBuf) parts.push(voiceBuf);
+      let voiceDur = 0;
+      if(withVoice){
+        const voiceBuf = await fetchVoiceBuffer(annoText);
+        voiceDur = voiceBuf ? voiceBuf.duration : 0;
+        if(voiceBuf) parts.push(voiceBuf);
+      }
 
       // Silence = durée étape - durée annonce - 3s (pour l'annonce de fin)
       const silDur = Math.max(0.5, durSec - voiceDur - 3.5);
       if(silDur > 0) parts.push(makeSilence(silDur));
 
       // Annonce "Prochaine étape" 3s avant la fin (sauf dernière)
-      if(i < steps.length-1){
+      if(withVoice && i < steps.length-1){
         const next = steps[i+1];
         const nextText = `Prochaine étape : ${voiceText(next)}`;
         const nextBuf = await fetchVoiceBuffer(nextText);
@@ -8604,8 +8703,7 @@ async function _exportGarminAudio(){
       }
 
       // Bip de fin d'étape
-      parts.push(bipEnd);
-      parts.push(makeSilence(0.3));
+      if(withBips){ parts.push(bipEnd); parts.push(makeSilence(0.3)); }
     }
 
     // Annonce fin de séance
