@@ -1234,6 +1234,54 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
     </div>
   </div>
 
+  <!-- Modal Export Montre (TCX/GPX) -->
+  <div id="watchExportOverlay" onclick="if(event.target===this)closeWatchExport()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9100;align-items:center;justify-content:center;padding:16px">
+    <div style="background:var(--bg);border:1.5px solid var(--border);border-radius:16px;padding:22px 18px 18px;width:min(360px,94vw);box-shadow:0 8px 32px rgba(0,0,0,.2)">
+      <h3 style="margin:0 0 4px;font-size:17px;font-weight:800;color:var(--fg)">⌚ Export montre</h3>
+      <div id="watchSessName" style="font-size:13px;color:var(--fg-muted);margin-bottom:16px"></div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+        <label style="font-size:13px;font-weight:700;color:var(--fg);display:flex;flex-direction:column;gap:4px">
+          Format
+          <select id="watchBrand" onchange="_watchBrandChange()" style="font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);font-family:inherit;margin-bottom:8px">
+            <option value="">— Choisir ta montre —</option>
+            <option value="garmin">Garmin (Forerunner, Fenix, Epix…)</option>
+            <option value="coros">Coros (Pace, Apex, Vertix…)</option>
+            <option value="suunto">Suunto (Race, 9, Vertical…)</option>
+            <option value="polar">Polar (Vantage, Grit X, Pacer…)</option>
+            <option value="apple">Apple Watch</option>
+            <option value="other">Autre montre GPS</option>
+          </select>
+          <select id="watchFmt" onchange="_watchFmtChange()" style="font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);font-family:inherit">
+            <option value="tcx">TCX — entraînement structuré</option>
+            <option value="gpx">GPX — universel</option>
+            <option value="audio">🎙 Audio (WAV) — voix + bips</option>
+          </select>
+        </label>
+        <div style="display:flex;gap:8px">
+          <label style="font-size:13px;font-weight:700;color:var(--fg);display:flex;flex-direction:column;gap:4px;flex:2">
+            Date
+            <input type="date" id="watchDate" style="font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg)">
+          </label>
+          <label style="font-size:13px;font-weight:700;color:var(--fg);display:flex;flex-direction:column;gap:4px;flex:1">
+            Heure
+            <input type="time" id="watchTime" value="07:00" style="font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg)">
+          </label>
+        </div>
+      </div>
+      <div id="watchFmtHint" style="font-size:11.5px;color:var(--fg-muted);background:var(--surface);border-radius:8px;padding:8px 10px;margin-bottom:14px;line-height:1.5">
+        💡 <strong>Garmin :</strong> importe via Garmin Connect → Entraînements<br>
+        💡 <strong>Suunto / Polar :</strong> importe via l'app ou le site de la marque<br>
+        💡 <strong>Apple Watch :</strong> utilise l'app Intervals.icu ou WorkOutDoors
+      </div>
+      <div id="watchSteps" style="font-size:12px;color:var(--fg-muted);max-height:120px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:14px;line-height:1.6"></div>
+      <div id="watchAudioProgress" style="display:none;font-size:12px;color:var(--accent,#4f7af8);text-align:center;padding:8px;margin-bottom:8px">⏳ Génération audio en cours…</div>
+      <div style="display:flex;gap:10px">
+        <button onclick="closeWatchExport()" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
+        <button id="watchDlBtn" onclick="confirmWatchExport()" style="flex:1;padding:10px;border-radius:10px;border:none;background:#1a7f5a;color:#fff;font-size:14px;font-weight:700;cursor:pointer">⬇ Télécharger</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Recaler la date de début -->
   <div id="redateOverlay" onclick="if(event.target===this)closeRedateModal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;align-items:center;justify-content:center">
     <div style="background:var(--bg);border:1.5px solid var(--border);border-radius:16px;padding:24px 20px;width:min(340px,90vw);box-shadow:0 8px 32px rgba(0,0,0,.18)">
@@ -1342,6 +1390,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
         Séance effectuée<span id="tlTrainBadge" style="font-size:11px;color:var(--green);font-weight:600;margin-left:6px;font-family:var(--mono)"></span>
       </label>
       <button class="tl-cal-btn" onclick="exportICS()">📅 Calendrier</button>
+      <button class="tl-cal-btn" onclick="openWatchExport()" title="Exporter la séance vers Garmin, Suunto, Polar, Apple Watch…">⌚ Montre</button>
     </div>
     <div class="tl-stats" id="tlStats" style="display:none"></div>
     <div class="tl-bar" id="tlBar"></div>
@@ -2180,7 +2229,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.23";
+const GENERATOR_VERSION = "130.25";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -4361,7 +4410,7 @@ function confirmReset(){
 // =======================================================================
 // PERSISTANCE
 // =======================================================================
-function saveProg(p){try{localStorage.setItem('rp_prog',JSON.stringify(p));}catch(e){} saveCurrentProgToLibrary();}
+function saveProg(p){try{localStorage.setItem('rp_prog',JSON.stringify(p));}catch(e){}}
 function loadProg(){try{return JSON.parse(localStorage.getItem('rp_prog'));}catch(e){return null;}}
 function loadDone(){try{return JSON.parse(localStorage.getItem('rp_done')||'{}');}catch(e){return{};}}
 function saveDone(){try{localStorage.setItem('rp_done',JSON.stringify(DONE));}catch(e){} syncActiveToLibrary();}
@@ -8166,6 +8215,387 @@ function confirmICS(){
   fallbackICS(blob,fname);closeICS();
 }
 function fallbackICS(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
+
+// ══ EXPORT MONTRE (TCX / GPX) ════════════════════════════════════════════
+const _WATCH_IMPORT_INSTRUCTIONS = {
+  garmin: {
+    tcx:   '1️⃣ Ouvre <strong>Garmin Connect</strong> (app ou garminconnect.com)<br>2️⃣ Menu → <strong>Entraînements</strong> → icône ⬆ Importer<br>3️⃣ Sélectionne le fichier <code>.tcx</code> téléchargé<br>4️⃣ Synchronise ta montre — l\'entraînement apparaîtra dans <em>Entraînements enregistrés</em>',
+    gpx:   '1️⃣ Ouvre <strong>Garmin Connect</strong> → <strong>Courses</strong> → Importer<br>2️⃣ Sélectionne le fichier <code>.gpx</code> téléchargé<br>3️⃣ Synchronise ta montre',
+    audio: '1️⃣ Connecte ta Garmin en USB à ton ordinateur<br>2️⃣ Copie le fichier <code>.wav</code> dans <strong>GARMIN/Music</strong><br>3️⃣ Sur ta montre : Musique → lance la piste avant de démarrer la séance<br>✅ Compatible Forerunner 255/955, Fenix 6/7, Epix'
+  },
+  coros: {
+    tcx:   '1️⃣ Ouvre l\'app <strong>Coros</strong> sur ton téléphone<br>2️⃣ Profil → <strong>Entraînement</strong> → <strong>Plans</strong> → ⊕ Créer<br>3️⃣ Choisis <em>Importer depuis fichier</em> et sélectionne le <code>.tcx</code><br>4️⃣ Synchronise ta montre',
+    gpx:   '1️⃣ Ouvre l\'app <strong>Coros</strong> → Profil → Entraînement → Importer GPX<br>2️⃣ Sélectionne le fichier <code>.gpx</code><br>3️⃣ Synchronise ta montre',
+    audio: '⚠️ Coros ne supporte pas la lecture audio en cours de séance.<br>💡 Utilise plutôt le format <strong>TCX</strong> pour importer l\'entraînement structuré.'
+  },
+  suunto: {
+    tcx:   '1️⃣ Va sur <strong>www.suunto.com</strong> ou ouvre l\'app Suunto<br>2️⃣ Entraînements → <strong>Mes plans</strong> → Importer<br>3️⃣ Sélectionne le fichier <code>.tcx</code><br>4️⃣ Synchronise ta montre via l\'app',
+    gpx:   '1️⃣ Ouvre l\'app <strong>Suunto</strong> → Carte → <strong>Itinéraires</strong> → Importer GPX<br>2️⃣ Sélectionne le fichier <code>.gpx</code><br>3️⃣ Synchronise ta montre',
+    audio: '⚠️ Suunto ne supporte pas la lecture audio intégrée.<br>💡 Utilise le format <strong>TCX</strong> pour importer l\'entraînement.'
+  },
+  polar: {
+    tcx:   '1️⃣ Va sur <strong>flow.polar.com</strong><br>2️⃣ Entraînements → <strong>Créer un entraînement</strong> → Importer TCX<br>3️⃣ Synchronise ta montre via l\'app Polar Flow',
+    gpx:   '1️⃣ Va sur <strong>flow.polar.com</strong> → Favoris → Importer GPX<br>2️⃣ Synchronise ta montre via Polar Flow',
+    audio: '⚠️ Polar ne supporte pas la lecture audio intégrée.<br>💡 Utilise le format <strong>TCX</strong> pour importer l\'entraînement.'
+  },
+  apple: {
+    tcx:   '1️⃣ Installe l\'app <strong>WorkOutDoors</strong> ou <strong>Intervals.icu</strong><br>2️⃣ Importe le fichier <code>.tcx</code> via l\'app<br>3️⃣ Lance la séance depuis la montre',
+    gpx:   '1️⃣ Installe <strong>WorkOutDoors</strong> sur ton iPhone<br>2️⃣ Importe le fichier <code>.gpx</code><br>3️⃣ Lance la séance depuis l\'Apple Watch',
+    audio: '1️⃣ Transfère le fichier <code>.wav</code> dans l\'app <strong>Musique</strong> ou <strong>Podcasts</strong><br>2️⃣ Synchronise avec ton Apple Watch<br>3️⃣ Lance la piste avant ta séance'
+  },
+  other: {
+    tcx:   '💡 <strong>TCX</strong> est supporté par la plupart des plateformes (Training Peaks, Intervals.icu, Strava)<br>Importe depuis l\'app ou le site de ta marque',
+    gpx:   '💡 <strong>GPX</strong> est le format le plus universel — compatible avec presque toutes les montres GPS',
+    audio: '💡 Copie le fichier <code>.wav</code> dans le lecteur musique de ta montre si elle en a un'
+  }
+};
+
+function _watchBrandChange(){
+  const brand = document.getElementById('watchBrand').value;
+  const fmtSel = document.getElementById('watchFmt');
+  // Recommander TCX par défaut, sauf Coros/Suunto/Polar → TCX aussi
+  if(brand === 'garmin') fmtSel.value = 'tcx';
+  else if(brand === 'coros') fmtSel.value = 'tcx';
+  else if(brand === 'suunto') fmtSel.value = 'tcx';
+  else if(brand === 'polar') fmtSel.value = 'tcx';
+  else if(brand === 'apple') fmtSel.value = 'gpx';
+  _watchFmtChange();
+}
+function _watchFmtChange(){
+  const fmt = document.getElementById('watchFmt').value;
+  const brand = document.getElementById('watchBrand').value;
+  let hint = '';
+  if(brand && _WATCH_IMPORT_INSTRUCTIONS[brand]){
+    hint = _WATCH_IMPORT_INSTRUCTIONS[brand][fmt] || '';
+  }
+  if(!hint){
+    if(fmt==='tcx') hint='💡 TCX : importe via Garmin Connect, Suunto, Polar, Coros, Training Peaks';
+    else if(fmt==='gpx') hint='💡 GPX : format universel — compatible toutes montres GPS et plateformes';
+    else hint='💡 Audio WAV : copie dans le dossier Musique de ta montre (Garmin, Apple Watch)';
+  }
+  document.getElementById('watchFmtHint').innerHTML = hint;
+}
+function openWatchExport(){
+  if(!TL_SESS) return;
+  const overlay = document.getElementById('watchExportOverlay');
+  document.getElementById('watchSessName').textContent = TL_SESS.title || 'Séance';
+  document.getElementById('watchDate').value = isoDate(new Date());
+  document.getElementById('watchAudioProgress').style.display = 'none';
+  document.getElementById('watchDlBtn').disabled = false;
+  document.getElementById('watchFmt').value = 'tcx';
+  _watchFmtChange();
+  // Résumé des étapes
+  const steps = (TL_SESS.steps || []).filter(s => s.d > 0);
+  document.getElementById('watchSteps').innerHTML = steps.map((s,i) =>
+    `<div style="display:flex;gap:6px"><span style="color:var(--accent,#4f7af8);font-weight:700;min-width:18px">${i+1}.</span><span>${s.l||s.txt||s.type||'étape'} · ${fmtDurMin(s.d)}</span></div>`
+  ).join('');
+  overlay.style.display = 'flex';
+}
+function closeWatchExport(){ document.getElementById('watchExportOverlay').style.display = 'none'; }
+
+function confirmWatchExport(){
+  const fmt = document.getElementById('watchFmt').value;
+  if(fmt === 'audio'){ _exportGarminAudio(); return; }
+  const date = document.getElementById('watchDate').value;
+  const time = document.getElementById('watchTime').value || '07:00';
+  if(!date){ toast('⚠ Choisis une date'); return; }
+  const startDt = new Date(date + 'T' + time + ':00');
+  if(fmt === 'tcx') _exportTCX(startDt);
+  else _exportGPX(startDt);
+  closeWatchExport();
+}
+
+function _watchStepType(step){
+  const t = (step.t || step.type || '').toLowerCase();
+  const txt = (step.l || step.txt || '').toLowerCase();
+  if(t==='warm'||txt.includes('échauff')) return {sport:'Running', intensity:'Warmup', name:'Échauffement'};
+  if(t==='cool'||txt.includes('retour')) return {sport:'Running', intensity:'Cooldown', name:'Retour au calme'};
+  if(t==='qual'||t==='frac'||t==='rep'||txt.includes('répét')||txt.includes('interval')) return {sport:'Running', intensity:'Active', name:'Répétition'};
+  if(t==='rest'||txt.includes('récup')) return {sport:'Running', intensity:'Rest', name:'Récupération'};
+  return {sport:'Running', intensity:'Active', name: step.l||step.txt||'Course'};
+}
+
+function _exportTCX(startDt){
+  const sess = TL_SESS;
+  const steps = (sess.steps || []).filter(s => s.d > 0);
+  const xml8 = d => d.toISOString().replace('.000','');
+  let cur = new Date(startDt);
+  // Construire les laps (un lap = une étape)
+  const laps = steps.map(s => {
+    const dur = Math.round((s.d || 0) * 60);
+    const stepStart = new Date(cur);
+    cur = new Date(cur.getTime() + dur * 1000);
+    const info = _watchStepType(s);
+    // Estimer la distance à partir de la vitesse dans le texte (ex: "12.5 km/h")
+    let distM = 0;
+    const mKmh = (s.l||s.txt||'').match(/[\d.]+\s*km\/h/);
+    if(mKmh){ const kmh = parseFloat(mKmh[0]); distM = Math.round(kmh / 3.6 * dur); }
+    const mPace = (s.l||s.txt||'').match(/(\d+)[:':](\d{2})\s*\/km/);
+    if(mPace && !distM){ const sec = parseInt(mPace[1])*60+parseInt(mPace[2]); if(sec>0) distM = Math.round(dur/sec*1000); }
+    return `    <Lap StartTime="${xml8(stepStart)}">
+      <TotalTimeSeconds>${dur}</TotalTimeSeconds>
+      <DistanceMeters>${distM}</DistanceMeters>
+      <Calories>0</Calories>
+      <Intensity>${info.intensity}</Intensity>
+      <TriggerMethod>Time</TriggerMethod>
+      <Track>
+        <Trackpoint>
+          <Time>${xml8(stepStart)}</Time>
+        </Trackpoint>
+      </Track>
+      <Notes>${(s.l||s.txt||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))}</Notes>
+    </Lap>`;
+  });
+
+  const totalSec = steps.reduce((a,s)=>a+Math.round((s.d||0)*60),0);
+  const endDt = new Date(startDt.getTime() + totalSec*1000);
+  const tcx = `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd">
+  <Activities>
+    <Activity Sport="Running">
+      <Id>${xml8(startDt)}</Id>
+      <Notes>${(sess.title||'Séance RunPlan').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))}</Notes>
+${laps.join('\n')}
+    </Activity>
+  </Activities>
+  <Workouts>
+    <Workout Sport="Running">
+      <Name>${(sess.title||'RunPlan').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))}</Name>
+${steps.map((s,i)=>{
+  const info = _watchStepType(s);
+  const dur = Math.round((s.d||0)*60);
+  return `      <Step xsi:type="Step_t">
+        <StepId>${i+1}</StepId>
+        <Name>${(s.l||s.txt||'Étape '+(i+1)).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])).slice(0,50)}</Name>
+        <Duration xsi:type="Time_t"><Seconds>${dur}</Seconds></Duration>
+        <Intensity>${info.intensity}</Intensity>
+      </Step>`;
+}).join('\n')}
+    </Workout>
+  </Workouts>
+</TrainingCenterDatabase>`;
+
+  const blob = new Blob([tcx], {type:'application/xml'});
+  const fname = 'runplan-' + (sess.id||'sess') + '.tcx';
+  _watchDownload(blob, fname);
+}
+
+function _exportGPX(startDt){
+  const sess = TL_SESS;
+  const steps = (sess.steps || []).filter(s => s.d > 0);
+  const xml8 = d => d.toISOString().replace('.000','');
+  let cur = new Date(startDt);
+
+  // GPX workout sans coordonnées GPS (compatible Intervals.icu, Strava manual)
+  const segs = steps.map(s => {
+    const dur = Math.round((s.d||0)*60);
+    const t0 = new Date(cur);
+    const t1 = new Date(cur.getTime() + dur*1000);
+    cur = t1;
+    const info = _watchStepType(s);
+    // Vitesse en m/s à partir du texte
+    let speedMs = 0;
+    const mKmh = (s.l||s.txt||'').match(/[\d.]+\s*km\/h/);
+    if(mKmh) speedMs = parseFloat(mKmh[0]) / 3.6;
+    const mPace = (s.l||s.txt||'').match(/(\d+)[:':](\d{2})\s*\/km/);
+    if(mPace && !speedMs){ const sec=parseInt(mPace[1])*60+parseInt(mPace[2]); if(sec>0) speedMs=1000/sec; }
+    // 2 trackpoints fictifs (début + fin) — lat/lon=0 pour workout sans GPS
+    return `    <trkseg>
+      <trkpt lat="0" lon="0"><time>${xml8(t0)}</time>${speedMs?`<extensions><speed>${speedMs.toFixed(2)}</speed></extensions>`:''}
+        <desc>${(s.l||s.txt||info.name).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])).slice(0,80)}</desc>
+      </trkpt>
+      <trkpt lat="0" lon="0"><time>${xml8(t1)}</time></trkpt>
+    </trkseg>`;
+  });
+
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RunPlan"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata>
+    <name>${(sess.title||'RunPlan').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))}</name>
+    <time>${xml8(startDt)}</time>
+  </metadata>
+  <trk>
+    <name>${(sess.title||'RunPlan').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))}</name>
+    <type>running</type>
+${segs.join('\n')}
+  </trk>
+</gpx>`;
+
+  const blob = new Blob([gpx], {type:'application/gpx+xml'});
+  const fname = 'runplan-' + (sess.id||'sess') + '.gpx';
+  _watchDownload(blob, fname);
+}
+
+function _watchDownload(blob, fname){
+  if(navigator.canShare){
+    const f = new File([blob], fname, {type: blob.type});
+    if(navigator.canShare({files:[f]})){
+      navigator.share({files:[f], title: fname}).catch(()=>_watchFallbackDl(blob,fname));
+      return;
+    }
+  }
+  _watchFallbackDl(blob, fname);
+}
+function _watchFallbackDl(blob, fname){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=fname;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Fichier téléchargé : ' + fname);
+}
+
+// ── EXPORT AUDIO GARMIN ──────────────────────────────────────────────────────
+// Génère un fichier WAV avec les annonces vocales + silences = durée réelle de la séance
+// Principe : pour chaque étape → silence(durée étape - 3s) + annonce vocale + bip
+// Compatible Garmin Forerunner 255/955, Fenix 6/7, Epix (dossier GARMIN/Music)
+async function _exportGarminAudio(){
+  const sess = TL_SESS;
+  if(!sess) return;
+  const steps = (sess.steps||[]).filter(s=>s.d>0);
+  if(!steps.length){ toast('Aucune étape à exporter'); return; }
+
+  const btn = document.getElementById('watchDlBtn');
+  const prog = document.getElementById('watchAudioProgress');
+  btn.disabled = true;
+  prog.style.display = 'block';
+  prog.textContent = '⏳ Téléchargement des annonces vocales…';
+
+  const AC = new (window.AudioContext || window.webkitAudioContext)({sampleRate:22050});
+  const SR = AC.sampleRate;
+
+  // Générer un bip (tonalité courte) en PCM
+  function makeBip(freq=880, durSec=0.18, vol=0.5){
+    const n = Math.round(durSec*SR);
+    const buf = AC.createBuffer(1,n,SR);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<n;i++){
+      const env = i<n*0.1 ? i/(n*0.1) : i>n*0.7 ? (n-i)/(n*0.3) : 1;
+      d[i] = Math.sin(2*Math.PI*freq*i/SR) * vol * env;
+    }
+    return buf;
+  }
+  // Bip début étape (aigu) et fin (grave)
+  const bipStart = makeBip(1046,0.15,0.6); // Do6
+  const bipEnd   = makeBip(523,0.25,0.5);  // Do5
+
+  // Silence PCM
+  function makeSilence(durSec){
+    const n = Math.max(1, Math.round(durSec*SR));
+    return AC.createBuffer(1,n,SR);
+  }
+
+  // Récupérer MP3 voix via ResponsiveVoice
+  async function fetchVoiceBuffer(text){
+    try{
+      const url = `https://code.responsivevoice.org/getvoice.php?tl=fr&t=${encodeURIComponent(text)}`;
+      const r = await fetch(url);
+      if(!r.ok) return null;
+      const ab = await r.arrayBuffer();
+      return await AC.decodeAudioData(ab).catch(()=>null);
+    }catch(e){ return null; }
+  }
+
+  // Assembler les buffers PCM en un seul
+  function concat(buffers){
+    const total = buffers.reduce((a,b)=>a+(b?b.length:0),0);
+    const out = AC.createBuffer(1,total,SR);
+    const od = out.getChannelData(0);
+    let off = 0;
+    for(const b of buffers){
+      if(!b) continue;
+      od.set(b.getChannelData(0), off);
+      off += b.length;
+    }
+    return out;
+  }
+
+  // Encoder en WAV 16-bit
+  function bufToWav(buf){
+    const ch = buf.getChannelData(0);
+    const n = ch.length;
+    const ab = new ArrayBuffer(44 + n*2);
+    const dv = new DataView(ab);
+    const str=(s,o)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};
+    str('RIFF',0); dv.setUint32(4,36+n*2,true); str('WAVE',8); str('fmt ',12);
+    dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+    dv.setUint32(24,SR,true); dv.setUint32(28,SR*2,true); dv.setUint16(32,2,true);
+    dv.setUint16(34,16,true); str('data',36); dv.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++){
+      let v=Math.max(-1,Math.min(1,ch[i]));
+      dv.setInt16(44+i*2,v<0?v*0x8000:v*0x7FFF,true);
+    }
+    return new Blob([ab],{type:'audio/wav'});
+  }
+
+  try{
+    const parts = [];
+    // Intro
+    const introText = `Séance ${sess.title||''}. ${steps.length} étapes. Durée totale ${durToSpeech(sess.totalMin||0)}.`;
+    prog.textContent = '⏳ Annonce intro…';
+    const introBuf = await fetchVoiceBuffer(introText);
+    if(introBuf) parts.push(introBuf);
+    parts.push(makeSilence(1.5));
+
+    for(let i=0; i<steps.length; i++){
+      const s = steps[i];
+      const durSec = Math.round((s.d||0)*60);
+      const annoText = voiceText(s);
+      prog.textContent = `⏳ Étape ${i+1}/${steps.length} — ${fmtDurMin(s.d)}…`;
+
+      // Bip de début d'étape
+      parts.push(bipStart);
+      parts.push(makeSilence(0.15));
+
+      // Annonce vocale au début de l'étape
+      const voiceBuf = await fetchVoiceBuffer(annoText);
+      const voiceDur = voiceBuf ? voiceBuf.duration : 0;
+
+      if(voiceBuf) parts.push(voiceBuf);
+
+      // Silence = durée étape - durée annonce - 3s (pour l'annonce de fin)
+      const silDur = Math.max(0.5, durSec - voiceDur - 3.5);
+      if(silDur > 0) parts.push(makeSilence(silDur));
+
+      // Annonce "Prochaine étape" 3s avant la fin (sauf dernière)
+      if(i < steps.length-1){
+        const next = steps[i+1];
+        const nextText = `Prochaine étape : ${voiceText(next)}`;
+        const nextBuf = await fetchVoiceBuffer(nextText);
+        if(nextBuf) parts.push(nextBuf);
+        const gap = Math.max(0.3, 3.5 - (nextBuf?nextBuf.duration:0));
+        parts.push(makeSilence(gap));
+      }
+
+      // Bip de fin d'étape
+      parts.push(bipEnd);
+      parts.push(makeSilence(0.3));
+    }
+
+    // Annonce fin de séance
+    prog.textContent = '⏳ Finalisation…';
+    const endBuf = await fetchVoiceBuffer('Séance terminée. Bravo !');
+    if(endBuf) parts.push(endBuf);
+
+    const finalBuf = concat(parts);
+    const wavBlob = bufToWav(finalBuf);
+    const fname = 'runplan-' + (sess.id||'sess') + '.wav';
+
+    btn.disabled = false;
+    prog.style.display = 'none';
+    closeWatchExport();
+    _watchDownload(wavBlob, fname);
+    toast('Audio Garmin généré ✓ — ' + fname);
+  } catch(err){
+    btn.disabled = false;
+    prog.style.display = 'none';
+    toast('⚠ Erreur génération audio : ' + err.message);
+  }
+}
 
 function openHelp(){alert('Appui long sur une étape de la timeline → saisir tes données réelles.\nExport montre → fichier MP3 avec voix + bips pour ta montre GPS.');}
 
