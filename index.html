@@ -1200,6 +1200,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
       <div class="plan-hdr-group">
         <button class="btn-hdr btn-hdr-save" onclick="saveFile()" title="Sauvegarder le plan en fichier .runplan">⬇ Sauvegarder</button>
         <button class="btn-hdr btn-hdr-load" onclick="triggerLoad()" title="Charger un plan existant">⬆ Charger</button>
+        <button class="btn-hdr btn-hdr-watch" onclick="openWatchExportFromHeader()" title="Exporter une séance vers ta montre GPS (Garmin, Coros, Suunto…)">⌚ Montre</button>
       </div>
       <div class="plan-hdr-sep"></div>
       <!-- Groupe 3 : Affichage -->
@@ -2229,7 +2230,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.25";
+const GENERATOR_VERSION = "130.26";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -8275,6 +8276,37 @@ function _watchFmtChange(){
   }
   document.getElementById('watchFmtHint').innerHTML = hint;
 }
+function openWatchExportFromHeader(){
+  // Depuis le header : proposer de choisir une séance
+  if(!PROG || !PROG.weeks){ toast('⚠ Aucun programme chargé'); return; }
+  // Collecter toutes les séances (hors renfo et race)
+  const choices = [];
+  PROG.weeks.forEach(wk => {
+    (wk.sessions||[]).forEach(sess => {
+      if(sess.type==='renfo'||sess.type==='race') return;
+      const label = `S${wk.num} · ${sess.title||sess.type} (${fmtDurMin(sess.totalMin||0)})`;
+      choices.push({label, sess});
+    });
+  });
+  if(!choices.length){ toast('Aucune séance disponible'); return; }
+  // Créer un mini-modal de sélection
+  const existing = document.getElementById('watchPickOverlay');
+  if(existing) existing.remove();
+  const ov = document.createElement('div');
+  ov.id = 'watchPickOverlay';
+  ov.onclick = e => { if(e.target===ov) ov.remove(); };
+  ov.style.cssText = 'display:flex;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9050;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = `<div style="background:var(--bg);border:1.5px solid var(--border);border-radius:16px;padding:20px 16px;width:min(360px,94vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.2)">
+    <h3 style="margin:0 0 12px;font-size:16px;font-weight:800;color:var(--fg)">⌚ Choisir une séance</h3>
+    <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px">
+      ${choices.map((c,i)=>`<button onclick="document.getElementById('watchPickOverlay').remove();TL_SESS=window._wpChoices[${i}].sess;openWatchExport();" style="text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:13px;font-weight:600;cursor:pointer">${c.label}</button>`).join('')}
+    </div>
+    <button onclick="document.getElementById('watchPickOverlay').remove()" style="margin-top:12px;padding:9px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg-muted);font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
+  </div>`;
+  window._wpChoices = choices;
+  document.body.appendChild(ov);
+}
+
 function openWatchExport(){
   if(!TL_SESS) return;
   const overlay = document.getElementById('watchExportOverlay');
