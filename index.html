@@ -1208,6 +1208,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
         <button class="btn-hdr btn-hdr-save" onclick="saveFile()" title="Sauvegarder le plan en fichier .runplan">⬇ Sauvegarder</button>
         <button class="btn-hdr btn-hdr-load" onclick="triggerLoad()" title="Charger un plan existant">⬆ Charger</button>
         <button class="btn-hdr btn-hdr-watch" onclick="openWatchExportFromHeader()" title="Exporter une séance vers ta montre GPS (Garmin, Coros, Suunto…)">⌚ Montre</button>
+        <button class="btn-hdr btn-hdr-progaudio" onclick="openProgAudioModal()" title="Exporter tout le programme vers la montre (TCX / GPX / Audio WAV)">⌚ Programme</button>
       </div>
       <div class="plan-hdr-sep"></div>
       <!-- Groupe 3 : Affichage -->
@@ -1333,6 +1334,79 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
       <div style="padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:10px">
         <button onclick="closeWatchExport()" style="flex:1;padding:11px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
         <button id="watchDlBtn" onclick="confirmWatchExport()" style="flex:2;padding:11px;border-radius:10px;border:none;background:#1a7f5a;color:#fff;font-size:14px;font-weight:700;cursor:pointer">⬇ Télécharger</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Export Programme Complet (Montre) -->
+  <div id="progAudioOverlay" onclick="if(event.target===this)closeProgAudio()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9200;align-items:center;justify-content:center;padding:12px">
+    <div style="background:var(--bg);border:1.5px solid var(--border);border-radius:16px;width:min(440px,96vw);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.22);overflow:hidden">
+      <div style="padding:18px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <h3 style="margin:0 0 2px;font-size:17px;font-weight:800;color:var(--fg)">⌚ Export Programme → Montre</h3>
+          <div style="font-size:12px;color:var(--fg-muted)">Un fichier par séance — tout le programme</div>
+        </div>
+        <button onclick="closeProgAudio()" style="border:none;background:none;font-size:20px;cursor:pointer;color:var(--fg-muted);padding:0 4px">×</button>
+      </div>
+      <div style="overflow-y:auto;flex:1;padding:14px 18px;display:flex;flex-direction:column;gap:14px">
+
+        <!-- Format -->
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Format d'export</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="wbtn wfmt sel" data-pafmt="tcx" onclick="_paSelFmt(this)" style="text-align:left;padding:9px 12px">
+              <span style="font-weight:700">TCX</span> <span style="font-size:11px;color:inherit;opacity:.75">— Garmin Connect, Suunto, Polar, Coros</span>
+            </button>
+            <button class="wbtn wfmt" data-pafmt="gpx" onclick="_paSelFmt(this)" style="text-align:left;padding:9px 12px">
+              <span style="font-weight:700">GPX</span> <span style="font-size:11px;color:inherit;opacity:.75">— Universel, Strava, Intervals.icu</span>
+            </button>
+            <button class="wbtn wfmt" data-pafmt="audio" onclick="_paSelFmt(this)" style="text-align:left;padding:9px 12px">
+              <span style="font-weight:700">🎙 Audio WAV</span> <span style="font-size:11px;color:inherit;opacity:.75">— Voix + bips (Garmin Music, Apple Watch)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Options audio (cachées sauf format audio) -->
+        <div id="paAudioOpts" style="display:none">
+          <div style="font-size:11px;font-weight:700;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Options audio</div>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface)">
+            <input type="checkbox" id="paVoiceOn" checked style="width:16px;height:16px;cursor:pointer;accent-color:var(--accent,#4f7af8)">
+            <span style="font-size:13px;font-weight:600;color:var(--fg)">🔊 Annonces vocales</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);margin-top:6px">
+            <input type="checkbox" id="paBipsOn" checked style="width:16px;height:16px;cursor:pointer;accent-color:var(--accent,#4f7af8)">
+            <span style="font-size:13px;font-weight:600;color:var(--fg)">🔔 Bips de transition</span>
+          </label>
+        </div>
+
+        <!-- Date de début (TCX/GPX) -->
+        <div id="paDateRow">
+          <div style="font-size:11px;font-weight:700;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Date de la 1ʳᵉ séance sélectionnée</div>
+          <div style="display:flex;gap:8px">
+            <input type="date" id="paStartDate" style="flex:2;font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg)">
+            <input type="time" id="paStartTime" value="07:00" style="flex:1;font-size:14px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg)">
+          </div>
+          <div style="font-size:11px;color:var(--fg-muted);margin-top:4px">Les séances suivantes utiliseront leur date réelle si disponible.</div>
+        </div>
+
+        <!-- Liste des séances cochables -->
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <div style="font-size:11px;font-weight:700;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.06em">Séances à exporter</div>
+            <div style="display:flex;gap:6px">
+              <button onclick="_paSelAll(true)" style="font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--fg-muted)">Tout</button>
+              <button onclick="_paSelAll(false)" style="font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--fg-muted)">Aucun</button>
+            </div>
+          </div>
+          <div id="paSessionList" style="display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto"></div>
+        </div>
+
+        <!-- Progression -->
+        <div id="paProgress" style="display:none;font-size:12px;color:var(--accent,#4f7af8);background:var(--surface);border-radius:8px;padding:10px 12px;line-height:1.7"></div>
+      </div>
+      <div style="padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:10px">
+        <button onclick="closeProgAudio()" style="flex:1;padding:11px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
+        <button id="paGenBtn" onclick="confirmProgAudio()" style="flex:2;padding:11px;border-radius:10px;border:none;background:#1a7f5a;color:#fff;font-size:14px;font-weight:700;cursor:pointer">⬇ Exporter tout</button>
       </div>
     </div>
   </div>
@@ -2284,7 +2358,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.27";
+const GENERATOR_VERSION = "130.30";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -8349,88 +8423,318 @@ function _updateWatchHint(){
 function _watchSelAll(val){
   document.querySelectorAll('#watchSteps input[type=checkbox]').forEach(cb => cb.checked = val);
 }
+// Séances sélectionnées pour l'export multi-séances depuis le picker
+let _watchPickSessions = [];
+
 function openWatchExportFromHeader(){
-  // Depuis le header : proposer de choisir une séance
   if(!PROG || !PROG.weeks){ toast('⚠ Aucun programme chargé'); return; }
-  // Collecter toutes les séances (hors renfo et race)
   const choices = [];
   PROG.weeks.forEach(wk => {
     (wk.sessions||[]).forEach(sess => {
       if(sess.type==='renfo'||sess.type==='race') return;
-      const label = `S${wk.num} · ${sess.title||sess.type} (${fmtDurMin(sess.totalMin||0)})`;
-      choices.push({label, sess});
+      const steps = (sess.steps||[]).filter(s=>s.d>0);
+      if(!steps.length) return;
+      choices.push({wkNum: wk.num, wk, sess, steps,
+        label: `S${wk.num} · ${sess.title||sess.type} · ${fmtDurMin(sess.totalMin||0)}`});
     });
   });
   if(!choices.length){ toast('Aucune séance disponible'); return; }
-  // Créer un mini-modal de sélection
+  window._wpChoices = choices;
+
   const existing = document.getElementById('watchPickOverlay');
   if(existing) existing.remove();
   const ov = document.createElement('div');
   ov.id = 'watchPickOverlay';
   ov.onclick = e => { if(e.target===ov) ov.remove(); };
   ov.style.cssText = 'display:flex;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9050;align-items:center;justify-content:center;padding:16px';
-  ov.innerHTML = `<div style="background:var(--bg);border:1.5px solid var(--border);border-radius:16px;padding:20px 16px;width:min(360px,94vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.2)">
-    <h3 style="margin:0 0 12px;font-size:16px;font-weight:800;color:var(--fg)">⌚ Choisir une séance</h3>
-    <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px">
-      ${choices.map((c,i)=>`<button onclick="document.getElementById('watchPickOverlay').remove();TL_SESS=window._wpChoices[${i}].sess;openWatchExport();" style="text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:13px;font-weight:600;cursor:pointer">${c.label}</button>`).join('')}
+  ov.innerHTML = `
+  <div style="background:var(--bg);border:1.5px solid var(--border);border-radius:16px;width:min(380px,94vw);max-height:85vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.22);overflow:hidden">
+    <div style="padding:18px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-size:17px;font-weight:800;color:var(--fg)">⌚ Choisir les séances</div>
+        <div style="font-size:12px;color:var(--fg-muted);margin-top:2px">Sélectionne une ou plusieurs séances</div>
+      </div>
+      <button onclick="document.getElementById('watchPickOverlay').remove()" style="border:none;background:none;font-size:20px;cursor:pointer;color:var(--fg-muted);padding:0 4px">×</button>
     </div>
-    <button onclick="document.getElementById('watchPickOverlay').remove()" style="margin-top:12px;padding:9px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg-muted);font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
+    <div style="padding:8px 12px;border-bottom:1px solid var(--border);display:flex;gap:8px">
+      <button onclick="_wpSelAll(true)" style="font-size:12px;padding:4px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--fg);font-weight:600;flex:1">Tout</button>
+      <button onclick="_wpSelAll(false)" style="font-size:12px;padding:4px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--fg);font-weight:600;flex:1">Aucun</button>
+      <div id="wpSelCount" style="font-size:12px;color:var(--fg-muted);display:flex;align-items:center;padding:0 6px;white-space:nowrap">0 sél.</div>
+    </div>
+    <div style="overflow-y:auto;flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:5px" id="wpList">
+      ${choices.map((c,i)=>`
+      <label class="wstep-row" style="cursor:pointer;padding:10px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:10px" onclick="_wpUpdateCount()">
+        <input type="checkbox" data-wp-idx="${i}" style="width:17px;height:17px;cursor:pointer;accent-color:var(--accent,#4f7af8);flex-shrink:0">
+        <span style="flex:1;min-width:0">
+          <span style="font-size:12px;font-weight:700;color:var(--accent,#4f7af8)">S${c.wkNum}</span>
+          <span style="font-size:13px;font-weight:600;color:var(--fg);margin-left:6px">${c.sess.title||c.sess.type||'Séance'}</span>
+          <span style="font-size:11.5px;color:var(--fg-muted);display:block;margin-top:1px">${c.steps.length} étapes · ${fmtDurMin(c.sess.totalMin||0)}</span>
+        </span>
+      </label>`).join('')}
+    </div>
+    <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:10px">
+      <button onclick="document.getElementById('watchPickOverlay').remove()" style="flex:1;padding:11px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--fg);font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
+      <button onclick="_wpConfirm()" style="flex:2;padding:11px;border-radius:10px;border:none;background:var(--accent,#4f7af8);color:#fff;font-size:14px;font-weight:700;cursor:pointer">Suivant →</button>
+    </div>
   </div>`;
-  window._wpChoices = choices;
   document.body.appendChild(ov);
 }
+function _wpUpdateCount(){
+  setTimeout(()=>{
+    const n = document.querySelectorAll('#wpList input[type=checkbox]:checked').length;
+    const el = document.getElementById('wpSelCount');
+    if(el) el.textContent = n + ' sél.';
+  }, 0);
+}
+function _wpSelAll(val){
+  document.querySelectorAll('#wpList input[type=checkbox]').forEach(cb => cb.checked = val);
+  _wpUpdateCount();
+}
+function _wpConfirm(){
+  const choices = window._wpChoices || [];
+  const checked = [...document.querySelectorAll('#wpList input[type=checkbox]')];
+  const selected = choices.filter((_,i) => checked[i] && checked[i].checked);
+  if(!selected.length){ toast('⚠ Sélectionne au moins une séance'); return; }
+  document.getElementById('watchPickOverlay').remove();
+  _watchPickSessions = selected;
+  // Si une seule séance : mode classique (étapes cochables)
+  TL_SESS = selected[0].sess;
+  openWatchExport(selected);
+}
 
-function openWatchExport(){
+function openWatchExport(multiSessions){
   if(!TL_SESS) return;
+  const isMulti = Array.isArray(multiSessions) && multiSessions.length > 1;
   const overlay = document.getElementById('watchExportOverlay');
-  document.getElementById('watchSessName').textContent = TL_SESS.title || 'Séance';
+  // Titre
+  if(isMulti){
+    document.getElementById('watchSessName').textContent = `${multiSessions.length} séances sélectionnées`;
+  } else {
+    document.getElementById('watchSessName').textContent = TL_SESS.title || 'Séance';
+  }
   document.getElementById('watchDate').value = isoDate(new Date());
   document.getElementById('watchAudioProgress').style.display = 'none';
   document.getElementById('watchDlBtn').disabled = false;
+  document.getElementById('watchDlBtn').textContent = isMulti ? `⬇ Télécharger (${multiSessions.length} fichiers)` : '⬇ Télécharger';
   // Reset sélections
   _watchSelBrand = '';
   _watchSelFmt = 'tcx';
   document.querySelectorAll('#watchBrandGrid .wbtn').forEach(b=>b.classList.remove('sel'));
   _selFmtByVal('tcx');
   _updateWatchHint();
-  // Étapes cochables
-  const steps = (TL_SESS.steps || []).filter(s => s.d > 0);
-  document.getElementById('watchSteps').innerHTML = steps.map((s,i) => {
-    const info = _watchStepType(s);
-    const color = {Warmup:'#e67e22',Cooldown:'#27ae60',Active:'#3d7be0',Rest:'#95a5a6'}[info.intensity]||'#4f7af8';
-    return `<label class="wstep-row">
-      <input type="checkbox" checked data-step-idx="${i}">
-      <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
-      <span style="flex:1;font-size:12.5px;font-weight:600;color:var(--fg)">${s.l||s.txt||info.name}</span>
-      <span style="font-size:11px;color:var(--fg-muted);flex-shrink:0">${fmtDurMin(s.d)}</span>
-    </label>`;
-  }).join('');
+  // Section étapes : mode multi ou mono
+  const stepsContainer = document.getElementById('watchSteps');
+  const stepsSection = stepsContainer.closest('div').parentElement;
+  // Chercher le label "Étapes à inclure"
+  const stepsLabel = stepsContainer.previousElementSibling;
+  if(isMulti){
+    // Afficher la liste des séances (non cochable individuellement au niveau step)
+    if(stepsLabel) stepsLabel.querySelector('div:first-child').textContent = 'Séances sélectionnées';
+    stepsContainer.innerHTML = multiSessions.map(item => {
+      return `<div style="padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:8px">
+        <span style="font-size:11px;font-weight:700;color:var(--accent,#4f7af8);flex-shrink:0">S${item.wkNum}</span>
+        <span style="flex:1;font-size:12.5px;font-weight:600;color:var(--fg)">${item.sess.title||item.sess.type||'Séance'}</span>
+        <span style="font-size:11px;color:var(--fg-muted);flex-shrink:0">${fmtDurMin(item.sess.totalMin||0)}</span>
+      </div>`;
+    }).join('');
+    // Cacher les boutons Tout/Aucun (pas pertinent en mode multi-séances)
+    const toutAucun = stepsLabel ? stepsLabel.querySelector('div:last-child') : null;
+    if(toutAucun) toutAucun.style.display = 'none';
+  } else {
+    if(stepsLabel) stepsLabel.querySelector('div:first-child').textContent = 'ÉTAPES À INCLURE';
+    const toutAucun = stepsLabel ? stepsLabel.querySelector('div:last-child') : null;
+    if(toutAucun) toutAucun.style.display = 'flex';
+    const steps = (TL_SESS.steps || []).filter(s => s.d > 0);
+    stepsContainer.innerHTML = steps.map((s,i) => {
+      const info = _watchStepType(s);
+      const color = {Warmup:'#e67e22',Cooldown:'#27ae60',Active:'#3d7be0',Rest:'#95a5a6'}[info.intensity]||'#4f7af8';
+      return `<label class="wstep-row">
+        <input type="checkbox" checked data-step-idx="${i}">
+        <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
+        <span style="flex:1;font-size:12.5px;font-weight:600;color:var(--fg)">${s.l||s.txt||info.name}</span>
+        <span style="font-size:11px;color:var(--fg-muted);flex-shrink:0">${fmtDurMin(s.d)}</span>
+      </label>`;
+    }).join('');
+  }
   overlay.style.display = 'flex';
 }
 function closeWatchExport(){ document.getElementById('watchExportOverlay').style.display = 'none'; }
+
+// ── Export Programme Audio ─────────────────────────────────────────────────
+let _paFmt = 'tcx';
+
+function _paSelFmt(btn){
+  _paFmt = btn.dataset.pafmt;
+  document.querySelectorAll('#progAudioOverlay .wfmt').forEach(b => b.classList.toggle('sel', b===btn));
+  document.getElementById('paAudioOpts').style.display = _paFmt==='audio' ? 'block' : 'none';
+  document.getElementById('paDateRow').style.display   = _paFmt==='audio' ? 'none'  : 'block';
+  // Label bouton
+  const labels = {tcx:'⬇ Exporter tout (TCX)', gpx:'⬇ Exporter tout (GPX)', audio:'🎙 Générer les audios'};
+  document.getElementById('paGenBtn').textContent = labels[_paFmt]||'⬇ Exporter tout';
+}
+
+function openProgAudioModal(){
+  if(!PROG || !PROG.weeks){ toast('⚠ Aucun programme chargé'); return; }
+  const sessions = [];
+  PROG.weeks.forEach(wk => {
+    (wk.sessions||[]).forEach(sess => {
+      if(sess.type==='renfo'||sess.type==='race') return;
+      const steps = (sess.steps||[]).filter(s=>s.d>0);
+      if(!steps.length) return;
+      sessions.push({wkNum: wk.num, wk, sess, steps});
+    });
+  });
+  if(!sessions.length){ toast('Aucune séance disponible'); return; }
+  window._paSessions = sessions;
+  // Reset format → TCX par défaut
+  _paFmt = 'tcx';
+  document.querySelectorAll('#progAudioOverlay .wfmt').forEach(b => b.classList.toggle('sel', b.dataset.pafmt==='tcx'));
+  document.getElementById('paAudioOpts').style.display = 'none';
+  document.getElementById('paDateRow').style.display = 'block';
+  document.getElementById('paGenBtn').textContent = '⬇ Exporter tout (TCX)';
+  // Date par défaut : aujourd'hui
+  document.getElementById('paStartDate').value = isoDate(new Date());
+  document.getElementById('paStartTime').value = '07:00';
+  // Remplir la liste
+  document.getElementById('paSessionList').innerHTML = sessions.map((item,i) => {
+    const wkLabel = `Sem. ${item.wkNum}`;
+    const sessLabel = item.sess.title || item.sess.type || 'Séance';
+    const dur = fmtDurMin(item.sess.totalMin||0);
+    const nSteps = item.steps.length;
+    // Date réelle si disponible
+    let dateHint = '';
+    if(item.wk.dateStart){ try{ const d=new Date(item.wk.dateStart); dateHint=`<span style="font-size:10px;color:var(--fg-muted)">${d.toLocaleDateString('fr-CH',{day:'2-digit',month:'2-digit'})}</span>`; }catch(e){} }
+    return `<label class="wstep-row">
+      <input type="checkbox" checked data-pa-idx="${i}" style="width:15px;height:15px;cursor:pointer;accent-color:var(--accent,#4f7af8);flex-shrink:0">
+      <span style="flex:1;min-width:0;display:flex;align-items:center;gap:6px">
+        <span style="font-size:11px;font-weight:700;color:var(--accent,#4f7af8);white-space:nowrap">${wkLabel}</span>
+        ${dateHint}
+        <span style="font-size:12.5px;font-weight:600;color:var(--fg)">${sessLabel}</span>
+      </span>
+      <span style="font-size:11px;color:var(--fg-muted);flex-shrink:0;white-space:nowrap">${nSteps} ét. · ${dur}</span>
+    </label>`;
+  }).join('');
+  document.getElementById('paProgress').style.display = 'none';
+  document.getElementById('paProgress').textContent = '';
+  document.getElementById('paProgress').style.color = 'var(--accent,#4f7af8)';
+  document.getElementById('paGenBtn').disabled = false;
+  document.getElementById('progAudioOverlay').style.display = 'flex';
+}
+function closeProgAudio(){ document.getElementById('progAudioOverlay').style.display = 'none'; }
+function _paSelAll(val){
+  document.querySelectorAll('#paSessionList input[type=checkbox]').forEach(cb => cb.checked = val);
+}
+async function confirmProgAudio(){
+  const sessions = window._paSessions || [];
+  const checks = [...document.querySelectorAll('#paSessionList input[type=checkbox]')];
+  const selected = sessions.filter((_,i) => checks[i] && checks[i].checked);
+  if(!selected.length){ toast('⚠ Sélectionne au moins une séance'); return; }
+  const fmt = _paFmt;
+  const withVoice = document.getElementById('paVoiceOn').checked;
+  const withBips  = document.getElementById('paBipsOn').checked;
+  const baseDate  = document.getElementById('paStartDate').value;
+  const baseTime  = document.getElementById('paStartTime').value || '07:00';
+  if(fmt !== 'audio' && !baseDate){ toast('⚠ Choisis une date de départ'); return; }
+  const btn = document.getElementById('paGenBtn');
+  const prog = document.getElementById('paProgress');
+  btn.disabled = true;
+  prog.style.display = 'block';
+  prog.style.color = 'var(--accent,#4f7af8)';
+
+  for(let i=0; i<selected.length; i++){
+    const item = selected[i];
+    const label = `Sem. ${item.wkNum} · ${item.sess.title||item.sess.type||'séance'}`;
+    prog.textContent = `⏳ [${i+1}/${selected.length}] ${label}…`;
+    const fname = `runplan-S${String(item.wkNum).padStart(2,'0')}-${(item.sess.title||item.sess.type||'seance').replace(/[^a-z0-9]/gi,'-').toLowerCase()}`;
+    // Calculer la date de départ : date réelle de la semaine si dispo, sinon date saisie + offset
+    let startDt;
+    if(fmt !== 'audio'){
+      if(item.wk.dateStart){
+        startDt = new Date(item.wk.dateStart + 'T' + baseTime + ':00');
+      } else {
+        startDt = new Date(baseDate + 'T' + baseTime + ':00');
+        // Offset approximatif : index * 7 jours si pas de date réelle
+        startDt = new Date(startDt.getTime() + i * 7 * 24 * 3600 * 1000);
+      }
+    }
+    const prevSess = TL_SESS;
+    TL_SESS = item.sess;
+    try {
+      if(fmt === 'audio'){
+        const blob = await _exportGarminAudioBlob({steps: item.steps, withVoice, withBips}, txt => { prog.textContent = `[${i+1}/${selected.length}] ${txt}`; });
+        _watchDownload(blob, fname + '.wav');
+      } else if(fmt === 'tcx'){
+        _exportTCX(startDt, item.steps);
+      } else {
+        _exportGPX(startDt, item.steps);
+      }
+    } catch(e){ console.warn('Export erreur', e); }
+    TL_SESS = prevSess;
+    await new Promise(r => setTimeout(r, fmt==='audio' ? 600 : 300));
+  }
+  prog.textContent = `✓ ${selected.length} fichier(s) exportés !`;
+  prog.style.color = '#1a7f5a';
+  btn.disabled = false;
+}
 
 function _watchSelectedSteps(){
   const allSteps = (TL_SESS.steps||[]).filter(s=>s.d>0);
   const checked = [...document.querySelectorAll('#watchSteps input[type=checkbox]')];
   return allSteps.filter((_,i) => !checked[i] || checked[i].checked);
 }
-function confirmWatchExport(){
+async function confirmWatchExport(){
   const fmt = _watchSelFmt;
-  const selSteps = _watchSelectedSteps();
-  if(!selSteps.length){ toast('⚠ Sélectionne au moins une étape'); return; }
+  const isMulti = _watchPickSessions && _watchPickSessions.length > 1;
   const withVoice = document.getElementById('watchVoiceOn') ? document.getElementById('watchVoiceOn').checked : true;
   const withBips  = document.getElementById('watchBipsOn')  ? document.getElementById('watchBipsOn').checked  : true;
-  if(fmt === 'audio'){
-    _exportGarminAudio({steps: selSteps, withVoice, withBips});
-    return;
-  }
   const date = document.getElementById('watchDate').value;
   const time = document.getElementById('watchTime').value || '07:00';
-  if(!date){ toast('⚠ Choisis une date'); return; }
-  const startDt = new Date(date + 'T' + time + ':00');
-  if(fmt === 'tcx') _exportTCX(startDt, selSteps);
-  else _exportGPX(startDt, selSteps);
-  closeWatchExport();
+
+  if(isMulti){
+    // Export multi-séances
+    if(fmt !== 'audio' && !date){ toast('⚠ Choisis une date'); return; }
+    const btn = document.getElementById('watchDlBtn');
+    const prog = document.getElementById('watchAudioProgress');
+    btn.disabled = true;
+    prog.style.display = 'block';
+    for(let i=0; i<_watchPickSessions.length; i++){
+      const item = _watchPickSessions[i];
+      const fname = `runplan-S${String(item.wkNum).padStart(2,'0')}-${(item.sess.title||item.sess.type||'seance').replace(/[^a-z0-9]/gi,'-').toLowerCase()}`;
+      const prevSess = TL_SESS;
+      TL_SESS = item.sess;
+      const steps = item.steps;
+      prog.textContent = `⏳ [${i+1}/${_watchPickSessions.length}] S${item.wkNum} · ${item.sess.title||''}…`;
+      try {
+        if(fmt === 'audio'){
+          const blob = await _exportGarminAudioBlob({steps, withVoice, withBips}, txt => { prog.textContent = `[${i+1}/${_watchPickSessions.length}] ${txt}`; });
+          _watchDownload(blob, fname + '.wav');
+        } else {
+          let startDt;
+          if(item.wk && item.wk.dateStart) startDt = new Date(item.wk.dateStart + 'T' + time + ':00');
+          else { startDt = new Date(date + 'T' + time + ':00'); startDt = new Date(startDt.getTime() + i*7*24*3600*1000); }
+          if(fmt === 'tcx') _exportTCX(startDt, steps);
+          else _exportGPX(startDt, steps);
+        }
+      } catch(e){ console.warn('Export err', e); }
+      TL_SESS = prevSess;
+      await new Promise(r => setTimeout(r, fmt==='audio' ? 500 : 250));
+    }
+    prog.textContent = `✓ ${_watchPickSessions.length} fichier(s) exportés !`;
+    setTimeout(()=>{ btn.disabled=false; prog.style.display='none'; closeWatchExport(); _watchPickSessions=[]; }, 1800);
+  } else {
+    // Export séance unique (comportement classique)
+    const selSteps = _watchSelectedSteps();
+    if(!selSteps.length){ toast('⚠ Sélectionne au moins une étape'); return; }
+    if(fmt === 'audio'){
+      _exportGarminAudio({steps: selSteps, withVoice, withBips});
+      return;
+    }
+    if(!date){ toast('⚠ Choisis une date'); return; }
+    const startDt = new Date(date + 'T' + time + ':00');
+    if(fmt === 'tcx') _exportTCX(startDt, selSteps);
+    else _exportGPX(startDt, selSteps);
+    closeWatchExport();
+  }
 }
 
 function _watchStepType(step){
@@ -8579,26 +8883,20 @@ function _watchFallbackDl(blob, fname){
 
 // ── EXPORT AUDIO GARMIN ──────────────────────────────────────────────────────
 // Génère un fichier WAV avec les annonces vocales + silences = durée réelle de la séance
-// Principe : pour chaque étape → silence(durée étape - 3s) + annonce vocale + bip
 // Compatible Garmin Forerunner 255/955, Fenix 6/7, Epix (dossier GARMIN/Music)
-async function _exportGarminAudio(opts){
+
+// Fonction de base : génère le WAV et appelle onBlob(blob) ou rejette
+async function _exportGarminAudioBlob(opts, onProgress){
   const sess = TL_SESS;
-  if(!sess) return;
+  if(!sess) throw new Error('Aucune séance');
   const withVoice = opts && opts.withVoice !== undefined ? opts.withVoice : true;
   const withBips  = opts && opts.withBips  !== undefined ? opts.withBips  : true;
   const steps = (opts && opts.steps) ? opts.steps : (sess.steps||[]).filter(s=>s.d>0);
-  if(!steps.length){ toast('Aucune étape à exporter'); return; }
-
-  const btn = document.getElementById('watchDlBtn');
-  const prog = document.getElementById('watchAudioProgress');
-  btn.disabled = true;
-  prog.style.display = 'block';
-  prog.textContent = '⏳ Téléchargement des annonces vocales…';
+  if(!steps.length) throw new Error('Aucune étape');
 
   const AC = new (window.AudioContext || window.webkitAudioContext)({sampleRate:22050});
   const SR = AC.sampleRate;
 
-  // Générer un bip (tonalité courte) en PCM
   function makeBip(freq=880, durSec=0.18, vol=0.5){
     const n = Math.round(durSec*SR);
     const buf = AC.createBuffer(1,n,SR);
@@ -8609,17 +8907,14 @@ async function _exportGarminAudio(opts){
     }
     return buf;
   }
-  // Bip début étape (aigu) et fin (grave)
-  const bipStart = makeBip(1046,0.15,0.6); // Do6
-  const bipEnd   = makeBip(523,0.25,0.5);  // Do5
+  const bipStart = makeBip(1046,0.15,0.6);
+  const bipEnd   = makeBip(523,0.25,0.5);
 
-  // Silence PCM
   function makeSilence(durSec){
     const n = Math.max(1, Math.round(durSec*SR));
     return AC.createBuffer(1,n,SR);
   }
 
-  // Récupérer MP3 voix via ResponsiveVoice
   async function fetchVoiceBuffer(text){
     try{
       const url = `https://code.responsivevoice.org/getvoice.php?tl=fr&t=${encodeURIComponent(text)}`;
@@ -8630,7 +8925,6 @@ async function _exportGarminAudio(opts){
     }catch(e){ return null; }
   }
 
-  // Assembler les buffers PCM en un seul
   function concat(buffers){
     const total = buffers.reduce((a,b)=>a+(b?b.length:0),0);
     const out = AC.createBuffer(1,total,SR);
@@ -8644,7 +8938,6 @@ async function _exportGarminAudio(opts){
     return out;
   }
 
-  // Encoder en WAV 16-bit
   function bufToWav(buf){
     const ch = buf.getChannelData(0);
     const n = ch.length;
@@ -8662,68 +8955,68 @@ async function _exportGarminAudio(opts){
     return new Blob([ab],{type:'audio/wav'});
   }
 
-  try{
-    const parts = [];
-    // Intro
-    const introText = `Séance ${sess.title||''}. ${steps.length} étapes. Durée totale ${durToSpeech(sess.totalMin||0)}.`;
-    prog.textContent = '⏳ Annonce intro…';
-    const introBuf = await fetchVoiceBuffer(introText);
-    if(introBuf) parts.push(introBuf);
-    parts.push(makeSilence(1.5));
+  const parts = [];
+  const introText = `Séance ${sess.title||''}. ${steps.length} étapes. Durée totale ${durToSpeech(sess.totalMin||0)}.`;
+  if(onProgress) onProgress('⏳ Annonce intro…');
+  if(withVoice){ const introBuf = await fetchVoiceBuffer(introText); if(introBuf) parts.push(introBuf); }
+  parts.push(makeSilence(1.5));
 
-    for(let i=0; i<steps.length; i++){
-      const s = steps[i];
-      const durSec = Math.round((s.d||0)*60);
-      const annoText = voiceText(s);
-      prog.textContent = `⏳ Étape ${i+1}/${steps.length} — ${fmtDurMin(s.d)}…`;
+  for(let i=0; i<steps.length; i++){
+    const s = steps[i];
+    const durSec = Math.round((s.d||0)*60);
+    const annoText = voiceText(s);
+    if(onProgress) onProgress(`⏳ Étape ${i+1}/${steps.length} — ${fmtDurMin(s.d)}…`);
 
-      // Bip de début d'étape
-      if(withBips){ parts.push(bipStart); parts.push(makeSilence(0.15)); }
+    if(withBips){ parts.push(bipStart); parts.push(makeSilence(0.15)); }
 
-      // Annonce vocale au début de l'étape
-      let voiceDur = 0;
-      if(withVoice){
-        const voiceBuf = await fetchVoiceBuffer(annoText);
-        voiceDur = voiceBuf ? voiceBuf.duration : 0;
-        if(voiceBuf) parts.push(voiceBuf);
-      }
-
-      // Silence = durée étape - durée annonce - 3s (pour l'annonce de fin)
-      const silDur = Math.max(0.5, durSec - voiceDur - 3.5);
-      if(silDur > 0) parts.push(makeSilence(silDur));
-
-      // Annonce "Prochaine étape" 3s avant la fin (sauf dernière)
-      if(withVoice && i < steps.length-1){
-        const next = steps[i+1];
-        const nextText = `Prochaine étape : ${voiceText(next)}`;
-        const nextBuf = await fetchVoiceBuffer(nextText);
-        if(nextBuf) parts.push(nextBuf);
-        const gap = Math.max(0.3, 3.5 - (nextBuf?nextBuf.duration:0));
-        parts.push(makeSilence(gap));
-      }
-
-      // Bip de fin d'étape
-      if(withBips){ parts.push(bipEnd); parts.push(makeSilence(0.3)); }
+    let voiceDur = 0;
+    if(withVoice){
+      const voiceBuf = await fetchVoiceBuffer(annoText);
+      voiceDur = voiceBuf ? voiceBuf.duration : 0;
+      if(voiceBuf) parts.push(voiceBuf);
     }
 
-    // Annonce fin de séance
-    prog.textContent = '⏳ Finalisation…';
-    const endBuf = await fetchVoiceBuffer('Séance terminée. Bravo !');
-    if(endBuf) parts.push(endBuf);
+    const silDur = Math.max(0.5, durSec - voiceDur - 3.5);
+    if(silDur > 0) parts.push(makeSilence(silDur));
 
-    const finalBuf = concat(parts);
-    const wavBlob = bufToWav(finalBuf);
+    if(withVoice && i < steps.length-1){
+      const next = steps[i+1];
+      const nextText = `Prochaine étape : ${voiceText(next)}`;
+      const nextBuf = await fetchVoiceBuffer(nextText);
+      if(nextBuf) parts.push(nextBuf);
+      const gap = Math.max(0.3, 3.5 - (nextBuf?nextBuf.duration:0));
+      parts.push(makeSilence(gap));
+    }
+
+    if(withBips){ parts.push(bipEnd); parts.push(makeSilence(0.3)); }
+  }
+
+  if(onProgress) onProgress('⏳ Finalisation…');
+  if(withVoice){ const endBuf = await fetchVoiceBuffer('Séance terminée. Bravo !'); if(endBuf) parts.push(endBuf); }
+
+  return bufToWav(concat(parts));
+}
+
+// Wrapper pour l'export depuis la modal montre (séance unique)
+async function _exportGarminAudio(opts){
+  const sess = TL_SESS;
+  if(!sess) return;
+  const btn = document.getElementById('watchDlBtn');
+  const prog = document.getElementById('watchAudioProgress');
+  btn.disabled = true;
+  prog.style.display = 'block';
+  try{
+    const blob = await _exportGarminAudioBlob(opts, txt => { prog.textContent = txt; });
     const fname = 'runplan-' + (sess.id||'sess') + '.wav';
-
     btn.disabled = false;
     prog.style.display = 'none';
     closeWatchExport();
-    _watchDownload(wavBlob, fname);
-    toast('Audio Garmin généré ✓ — ' + fname);
+    _watchDownload(blob, fname);
+    toast('Audio généré ✓ — ' + fname);
   } catch(err){
     btn.disabled = false;
     prog.style.display = 'none';
-    toast('⚠ Erreur génération audio : ' + err.message);
+    toast('⚠ Erreur génération audio : ' + (err.message||err));
   }
 }
 
