@@ -2447,7 +2447,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.35";
+const GENERATOR_VERSION = "130.36";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -5973,6 +5973,10 @@ function encourageToggle(){
   _encourageEnabled=!_encourageEnabled;
   localStorage.setItem('rp_encourage', _encourageEnabled?'true':'false');
   _updateEncourageSwitch();
+  // Si une timeline est ouverte, replanifier (les messages joueront dès maintenant)
+  if(document.getElementById('tlOverlay')?.classList.contains('open') && TL_TOTAL>0){
+    planEncourageTimes(TL_TOTAL);
+  }
 }
 function _updateEncourageSwitch(){
   const sw=document.getElementById('encourage-switch');
@@ -6234,6 +6238,11 @@ function openTL(id){
   updateTrainBadge();
   renderBar(); renderTLList(-1); updateTLStats();
   chronoReset();
+  // Resynchroniser les états depuis localStorage (robustesse PWA offline)
+  _encourageEnabled = (localStorage.getItem('rp_encourage') !== 'false');
+  _hrEnabled = (localStorage.getItem('rp_hr') === 'true');
+  _updateEncourageSwitch();
+  _updateHrSwitch();
   // Planifier les messages d'encouragement
   planEncourageTimes(TL_TOTAL);
   // Planifier les prises de pulsations cardiaques
@@ -9574,6 +9583,11 @@ function hrToggle(){
   _hrEnabled=!_hrEnabled;
   localStorage.setItem('rp_hr',_hrEnabled?'true':'false');
   _updateHrSwitch();
+  // Si une timeline est ouverte, replanifier et re-rendre immédiatement
+  if(document.getElementById('tlOverlay')?.classList.contains('open') && TL_TOTAL>0){
+    planHrTimes(TL_TOTAL);
+    renderTLList(_curStep>=0?_curStep:-1);
+  }
 }
 function _updateHrSwitch(){
   const sw=document.getElementById('hr-switch');
