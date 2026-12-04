@@ -1280,8 +1280,11 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
             <button class="wbtn wfmt" data-fmt="gpx" onclick="_selFmt(this)" style="text-align:left;padding:9px 12px">
               <span style="font-weight:700">GPX</span> <span style="font-size:11px;color:var(--fg-muted)">— Universel, Strava, Intervals.icu</span>
             </button>
-            <button class="wbtn wfmt" data-fmt="audio" onclick="_selFmt(this)" style="text-align:left;padding:9px 12px" id="watchFmtAudioBtn">
-              <span style="font-weight:700">🎙 Audio WAV</span> <span style="font-size:11px;color:var(--fg-muted)">— Voix + bips (Garmin, Apple Watch)</span>
+            <button class="wbtn wfmt" data-fmt="tcx+audio" onclick="_selFmt(this)" style="text-align:left;padding:9px 12px" id="watchFmtAudioBtn">
+              <span style="font-weight:700">TCX + 🎙 Audio</span> <span style="font-size:11px;color:var(--fg-muted)">— 2 fichiers, même nom · Garmin</span>
+            </button>
+            <button class="wbtn wfmt" data-fmt="audio" onclick="_selFmt(this)" style="text-align:left;padding:9px 12px">
+              <span style="font-weight:700">🎙 Audio WAV seul</span> <span style="font-size:11px;color:var(--fg-muted)">— Voix + bips · Garmin, Apple Watch</span>
             </button>
           </div>
         </div>
@@ -2358,7 +2361,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.30";
+const GENERATOR_VERSION = "130.31";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -8397,9 +8400,11 @@ function _selBrand(btn){
 function _selFmt(btn){
   _watchSelFmt = btn.dataset.fmt;
   document.querySelectorAll('#watchFmtBtns .wfmt').forEach(b => b.classList.toggle('sel', b===btn));
-  document.getElementById('watchVoiceRow').style.display = _watchSelFmt==='audio' ? 'flex' : 'none';
+  const hasAudio = _watchSelFmt==='audio' || _watchSelFmt==='tcx+audio';
+  const hasDate  = _watchSelFmt!=='audio';
+  document.getElementById('watchVoiceRow').style.display = hasAudio ? 'flex' : 'none';
   document.getElementById('watchVoiceRow').style.flexDirection = 'column';
-  document.getElementById('watchDateRow').style.display = _watchSelFmt==='audio' ? 'none' : 'flex';
+  document.getElementById('watchDateRow').style.display = hasDate ? 'flex' : 'none';
   _updateWatchHint();
 }
 function _selFmtByVal(val){
@@ -8645,7 +8650,9 @@ async function confirmProgAudio(){
     const item = selected[i];
     const label = `Sem. ${item.wkNum} · ${item.sess.title||item.sess.type||'séance'}`;
     prog.textContent = `⏳ [${i+1}/${selected.length}] ${label}…`;
-    const fname = `runplan-S${String(item.wkNum).padStart(2,'0')}-${(item.sess.title||item.sess.type||'seance').replace(/[^a-z0-9]/gi,'-').toLowerCase()}`;
+    // Nommage : s{semaine}_{index_seance_dans_semaine} ex: s01_02
+    const sessIdxInWk = item.wk ? (item.wk.sessions||[]).filter(s=>s.type!=='renfo'&&s.type!=='race').indexOf(item.sess) : i;
+    const fname = `s${String(item.wkNum).padStart(2,'0')}_${String((sessIdxInWk>=0?sessIdxInWk:i)+1).padStart(2,'0')}`;
     // Calculer la date de départ : date réelle de la semaine si dispo, sinon date saisie + offset
     let startDt;
     if(fmt !== 'audio'){
@@ -8663,14 +8670,19 @@ async function confirmProgAudio(){
       if(fmt === 'audio'){
         const blob = await _exportGarminAudioBlob({steps: item.steps, withVoice, withBips}, txt => { prog.textContent = `[${i+1}/${selected.length}] ${txt}`; });
         _watchDownload(blob, fname + '.wav');
+      } else if(fmt === 'tcx+audio'){
+        _exportTCX(startDt, item.steps, fname);
+        await new Promise(r=>setTimeout(r,300));
+        const blob = await _exportGarminAudioBlob({steps: item.steps, withVoice, withBips}, txt => { prog.textContent = `[${i+1}/${selected.length}] 🎙 ${txt}`; });
+        _watchDownload(blob, fname + '.wav');
       } else if(fmt === 'tcx'){
-        _exportTCX(startDt, item.steps);
+        _exportTCX(startDt, item.steps, fname);
       } else {
-        _exportGPX(startDt, item.steps);
+        _exportGPX(startDt, item.steps, fname);
       }
     } catch(e){ console.warn('Export erreur', e); }
     TL_SESS = prevSess;
-    await new Promise(r => setTimeout(r, fmt==='audio' ? 600 : 300));
+    await new Promise(r => setTimeout(r, (fmt==='audio'||fmt==='tcx+audio') ? 600 : 300));
   }
   prog.textContent = `✓ ${selected.length} fichier(s) exportés !`;
   prog.style.color = '#1a7f5a';
@@ -8699,7 +8711,9 @@ async function confirmWatchExport(){
     prog.style.display = 'block';
     for(let i=0; i<_watchPickSessions.length; i++){
       const item = _watchPickSessions[i];
-      const fname = `runplan-S${String(item.wkNum).padStart(2,'0')}-${(item.sess.title||item.sess.type||'seance').replace(/[^a-z0-9]/gi,'-').toLowerCase()}`;
+      // Nommage : s{semaine}_{index_seance_dans_semaine} ex: s01_02
+      const sessIdxInWk = item.wk ? (item.wk.sessions||[]).filter(s=>s.type!=='renfo'&&s.type!=='race').indexOf(item.sess) : i;
+      const fname = `s${String(item.wkNum).padStart(2,'0')}_${String((sessIdxInWk>=0?sessIdxInWk:i)+1).padStart(2,'0')}`;
       const prevSess = TL_SESS;
       TL_SESS = item.sess;
       const steps = item.steps;
@@ -8708,16 +8722,24 @@ async function confirmWatchExport(){
         if(fmt === 'audio'){
           const blob = await _exportGarminAudioBlob({steps, withVoice, withBips}, txt => { prog.textContent = `[${i+1}/${_watchPickSessions.length}] ${txt}`; });
           _watchDownload(blob, fname + '.wav');
+        } else if(fmt === 'tcx+audio'){
+          let startDt;
+          if(item.wk && item.wk.dateStart) startDt = new Date(item.wk.dateStart + 'T' + time + ':00');
+          else { startDt = new Date(date + 'T' + time + ':00'); startDt = new Date(startDt.getTime() + i*7*24*3600*1000); }
+          _exportTCX(startDt, steps, fname);
+          await new Promise(r=>setTimeout(r,300));
+          const blob = await _exportGarminAudioBlob({steps, withVoice, withBips}, txt => { prog.textContent = `[${i+1}/${_watchPickSessions.length}] 🎙 ${txt}`; });
+          _watchDownload(blob, fname + '.wav');
         } else {
           let startDt;
           if(item.wk && item.wk.dateStart) startDt = new Date(item.wk.dateStart + 'T' + time + ':00');
           else { startDt = new Date(date + 'T' + time + ':00'); startDt = new Date(startDt.getTime() + i*7*24*3600*1000); }
-          if(fmt === 'tcx') _exportTCX(startDt, steps);
-          else _exportGPX(startDt, steps);
+          if(fmt === 'tcx') _exportTCX(startDt, steps, fname);
+          else _exportGPX(startDt, steps, fname);
         }
       } catch(e){ console.warn('Export err', e); }
       TL_SESS = prevSess;
-      await new Promise(r => setTimeout(r, fmt==='audio' ? 500 : 250));
+      await new Promise(r => setTimeout(r, (fmt==='audio'||fmt==='tcx+audio') ? 500 : 250));
     }
     prog.textContent = `✓ ${_watchPickSessions.length} fichier(s) exportés !`;
     setTimeout(()=>{ btn.disabled=false; prog.style.display='none'; closeWatchExport(); _watchPickSessions=[]; }, 1800);
@@ -8725,14 +8747,31 @@ async function confirmWatchExport(){
     // Export séance unique (comportement classique)
     const selSteps = _watchSelectedSteps();
     if(!selSteps.length){ toast('⚠ Sélectionne au moins une étape'); return; }
+    // Nommage single : s{wk}_{sessIdx}
+    const _sWk = TL_SESS && PROG ? (() => {
+      for(const wk of PROG.weeks||[]){
+        const idx = (wk.sessions||[]).filter(s=>s.type!=='renfo'&&s.type!=='race').indexOf(TL_SESS);
+        if(idx>=0) return { wkNum: wk.num, sessIdx: idx+1 };
+      }
+      return null;
+    })() : null;
+    const singleFname = _sWk ? `s${String(_sWk.wkNum).padStart(2,'0')}_${String(_sWk.sessIdx).padStart(2,'0')}` : `s00_01`;
     if(fmt === 'audio'){
-      _exportGarminAudio({steps: selSteps, withVoice, withBips});
+      _exportGarminAudio({steps: selSteps, withVoice, withBips, fname: singleFname + '.wav'});
+      return;
+    }
+    if(fmt === 'tcx+audio'){
+      if(!date){ toast('⚠ Choisis une date'); return; }
+      const startDt = new Date(date + 'T' + time + ':00');
+      _exportTCX(startDt, selSteps, singleFname);
+      await new Promise(r=>setTimeout(r,300));
+      _exportGarminAudio({steps: selSteps, withVoice, withBips, fname: singleFname + '.wav'});
       return;
     }
     if(!date){ toast('⚠ Choisis une date'); return; }
     const startDt = new Date(date + 'T' + time + ':00');
-    if(fmt === 'tcx') _exportTCX(startDt, selSteps);
-    else _exportGPX(startDt, selSteps);
+    if(fmt === 'tcx') _exportTCX(startDt, selSteps, singleFname);
+    else _exportGPX(startDt, selSteps, singleFname);
     closeWatchExport();
   }
 }
@@ -8747,7 +8786,7 @@ function _watchStepType(step){
   return {sport:'Running', intensity:'Active', name: step.l||step.txt||'Course'};
 }
 
-function _exportTCX(startDt, stepsOverride){
+function _exportTCX(startDt, stepsOverride, fnameBase){
   const sess = TL_SESS;
   const steps = stepsOverride || (sess.steps || []).filter(s => s.d > 0);
   const xml8 = d => d.toISOString().replace('.000','');
@@ -8810,11 +8849,11 @@ ${steps.map((s,i)=>{
 </TrainingCenterDatabase>`;
 
   const blob = new Blob([tcx], {type:'application/xml'});
-  const fname = 'runplan-' + (sess.id||'sess') + '.tcx';
+  const fname = fnameBase ? fnameBase + '.tcx' : 'runplan-' + (sess.id||'sess') + '.tcx';
   _watchDownload(blob, fname);
 }
 
-function _exportGPX(startDt, stepsOverride){
+function _exportGPX(startDt, stepsOverride, fnameBase){
   const sess = TL_SESS;
   const steps = stepsOverride || (sess.steps || []).filter(s => s.d > 0);
   const xml8 = d => d.toISOString().replace('.000','');
@@ -8859,7 +8898,7 @@ ${segs.join('\n')}
 </gpx>`;
 
   const blob = new Blob([gpx], {type:'application/gpx+xml'});
-  const fname = 'runplan-' + (sess.id||'sess') + '.gpx';
+  const fname = fnameBase ? fnameBase + '.gpx' : 'runplan-' + (sess.id||'sess') + '.gpx';
   _watchDownload(blob, fname);
 }
 
@@ -9007,7 +9046,7 @@ async function _exportGarminAudio(opts){
   prog.style.display = 'block';
   try{
     const blob = await _exportGarminAudioBlob(opts, txt => { prog.textContent = txt; });
-    const fname = 'runplan-' + (sess.id||'sess') + '.wav';
+    const fname = (opts && opts.fname) ? opts.fname : 'runplan-' + (sess.id||'sess') + '.wav';
     btn.disabled = false;
     prog.style.display = 'none';
     closeWatchExport();
