@@ -4255,48 +4255,8 @@ function renderHome(){
   html += '</div>';
   cont.innerHTML = html;
 
-  // ── Vue semaine : séances du prog actif dans la semaine courante ─────
-  var activeId = getStarId() || (lib.length===1?lib[0].id:getActiveId&&getActiveId());
-  var activeEntry = activeId ? lib.find(function(e){return e.id===activeId;}) : null;
-  if(activeEntry && activeEntry.prog && activeEntry.prog.weeks){
-    var p=activeEntry.prog;
-    var todayISO=new Date().toLocaleDateString('sv');
-    var curWk=p.weeks.find(function(wk){return wk.dateStart&&wk.dateEnd&&wk.dateStart<=todayISO&&wk.dateEnd>=todayISO;});
-    if(!curWk) curWk=p.weeks.find(function(wk){return wk.sessions&&wk.sessions.length>0;}); // fallback: 1ère semaine
-    if(curWk && curWk.sessions && curWk.sessions.length>0){
-      var doneSt=activeEntry.done||{};
-      var trainSt=activeEntry.train||{};
-      var DOW=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
-      var MONTHS=['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'];
-      var dayRows='';
-      curWk.sessions.forEach(function(s,si){
-        var isDone=!!(doneSt[s.id]||(trainSt[s.id+'__done']));
-        var isToday=s.date&&s.date===todayISO;
-        var state=isDone?'done-day':isToday?'today':'pending';
-        var dayLabel='';
-        if(s.date){var dt=new Date(s.date+'T12:00:00');dayLabel=DOW[dt.getDay()]+' '+dt.getDate()+' '+MONTHS[dt.getMonth()];}
-        var sessLabel=({footing:'Footing',long:'Sortie longue',recup:'Récupération',cotes:'Côtes',tempo:'Tempo',vma:'VMA',renfo:'Renfo',preprace:'Course test',race:'Course'}[s.type])||s.title||s.type||'Séance';
-        var dur=s.totalMin>0?Math.round(s.totalMin)+' min':'';
-        var subTxt=dur?(dayLabel?dayLabel+' · '+dur:dur):(dayLabel||'');
-        var iconHtml=isDone?'✓':isToday?'▶':'●';
-        var badgeHtml=isDone?'<span class="home-week-day-badge" style="color:#1d6b35;background:#eef7f0">Fait</span>'
-          :isToday?'<span class="home-week-day-badge" style="color:#c0392b;background:#fbeae8">Auj.</span>'
-          :(s.date&&s.date>todayISO?'<span class="home-week-day-badge" style="color:var(--fg-muted);background:var(--border)">À venir</span>':'');
-        dayRows+='<div class="home-week-day '+state+'" onclick="homeOpenProg(\''+activeId+'\')"><div class="home-week-day-icon">'+iconHtml+'</div><div class="home-week-day-info"><div class="home-week-day-name">'+escHtml(sessLabel)+'</div><div class="home-week-day-sub">'+escHtml(subTxt)+'</div></div>'+badgeHtml+'</div>';
-      });
-      var wkNum=curWk.num||'';
-      var wkLabel='Semaine '+(wkNum?wkNum+' · ':'')+(curWk.dateStart&&curWk.dateEnd?shortDateRange(curWk.dateStart,curWk.dateEnd):'en cours');
-      cont.insertAdjacentHTML('afterend','<div class="home-week-view"><div class="home-week-title">'+wkLabel+'</div>'+dayRows+'</div>');
-    }
-  }
 }
 
-function shortDateRange(d1,d2){
-  if(!d1||!d2)return'';
-  var MONTHS=['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'];
-  var a=new Date(d1+'T12:00:00'),b=new Date(d2+'T12:00:00');
-  return a.getDate()+' '+MONTHS[a.getMonth()]+' – '+b.getDate()+' '+MONTHS[b.getMonth()];
-}
 
 function escHtml(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
