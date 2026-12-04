@@ -2418,7 +2418,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.33";
+const GENERATOR_VERSION = "130.34";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -2781,17 +2781,17 @@ function calcZones(vma, allureCible, dist) {
 // -----------------------------------------------------------------------
 function calcPhaseDurations(nWeeks, dist, index, allureCible) {
   // Taper: fixe par distance (Mujika/Padilla: 2-3 semaines)
-  // Fix v130 — Marathon lent (allure < 10.5 km/h = objectif > 4h00) : taper 3 semaines
-  // Pfitzinger: les coureurs > 4h ont besoin de plus de récupération → 3 semaines d'affûtage
-  // Les coureurs < 4h (élites/confirmés) peuvent se contenter de 2 semaines
+  // Fix v130.34 — Marathon : taper 3 semaines pour TOUS les marathoniens (Pfitzinger/Daniels consensus)
+  // Pfitzinger "Advanced Marathoning": 3 weeks taper universellement recommandé pour le marathon.
+  // L'ancienne logique (2sem pour rapides) était erronée : les coureurs compétiteurs accumulent plus
+  // de volume et nécessitent autant sinon plus de récupération que les débutants.
+  // Semi: reste 2 semaines (Bompa: 2 semaines pour semi-marathon).
   let taperW;
   if (dist <= 5)       taperW = 1;
   else if (dist <= 10) taperW = 2;
   else if (dist <= 21.2) taperW = 2;
   else {
-    // Marathon : 3 semaines si coureur lent (>4h = allure cible < 10.5 km/h)
-    const isSlowMarathoner = !allureCible || allureCible < 10.5;
-    taperW = isSlowMarathoner ? 3 : 2;
+    taperW = 3; // Marathon : toujours 3 semaines (Pfitzinger/Daniels)
   }
 
   const workW = nWeeks - 1; // dernière semaine = course
@@ -2994,12 +2994,13 @@ function longRunSchedule(nWeeks, dist, goalSec) {
   if (goalSec > 0) {
     const goalMin = goalSec / 60;
     const cap85 = Math.round(goalMin * 0.85);
-    // Cap le pic
+    // Cap le pic — le cap 85% est absolu, jamais dépassé
     peakMin = Math.min(peakMin, cap85);
     // Cap aussi la base si elle dépasse le cap (cas 5km/10km lent)
     basMin = Math.min(basMin, Math.max(cap85 - 5, 15)); // jamais sous 15min
-    // Garantir que peakMin reste au moins basMin + un palier minimal de 5min
-    peakMin = Math.max(peakMin, basMin + 5);
+    // Fix v130.34 — peakMin ne peut pas dépasser le cap 85% même si basMin+5 > cap
+    // (bug: pour 5km en 20min, cap85=17 mais basMin=15 → 15+5=20 > 17 → violation cap)
+    peakMin = Math.min(Math.max(peakMin, Math.min(basMin + 5, cap85)), cap85);
   }
 
   // v88 fix — éviter deux SL consécutives au pic (150+150min → 135+150min)
@@ -3576,11 +3577,12 @@ function buildWeek(wIdx, Z, nSessions, longMin, dist, allureCible, nWeeks, withC
 
   // Renforcement : INDÉPENDANT des sessions de course.
   // Les 4 jours = 4 séances de course. Le renfo s'ajoute en dehors, sauf le jour SL.
-  // Cap : 1 renfo pour les petites distances, 2 pour semi/marathon (jamais 3).
-  // v93 — fix S13/S14 (coach analysis) : en phase3, si semaine à haute charge (qual + SL > 120min)
-  // → cap à 1 renfo pour éviter la surcharge cumulative (Pfitzinger : ne pas cumuler qual + SL + renfo×2)
+  // Fix v130.34 — Cap renfo : ratio max 20% des séances totales (course + renfo)
+  // Pfitzinger: le renforcement complète l'entraînement course, il ne doit pas le dominer.
+  // Avec 3j/sem semi → idéal=2 mais 2/(3+2)=40% → trop → cap à 1 renfo (1/(3+1)=25%)
+  // Règle: dist >= 21 → idealRenfo=2 mais plafonné si nSessions <= 3 (risque de déséquilibre)
   const idealRenfo = dist >= 21 ? 2 : 1;
-  const maxRenfoForDays = nSessions <= 2 ? 1 : 2; // jamais plus de 2
+  const maxRenfoForDays = nSessions <= 2 ? 1 : nSessions <= 3 ? 1 : 2; // Fix v130.34: 3j/sem → max 1 renfo
   const isHighLoadWeek = false; // recalculé en étape B avec les sessions réelles (v93)
   const minRenfo = isHighLoadWeek ? 1 : Math.min(idealRenfo, maxRenfoForDays);
   const renfoPerWeek = isTaper ? 1
@@ -3913,7 +3915,9 @@ function generateProgram(){
   const index = calcIndex(vma);
   const Z = calcZonesV2(vma, gs>0 ? goalSpeedKmh(Q.dist, gs) : null, Q.dist);
   const allureCible = gs>0 ? goalSpeedKmh(Q.dist, gs) : null;
-  const injMod = 1 - (Q.injury||0);
+  // Fix v130.34 — injMod borné à [0.3, 1.0] : injury=2 donnait injMod=-1 → longMin négatif → 0 sorties longues
+  // Pfitzinger: même avec blessure sévère, maintenir ≥30% de la charge SL (sortie longue réduite mais présente)
+  const injMod = Math.max(0.3, 1 - (Q.injury||0) * 0.35);
   const withCotes = Q.cotes!=='non';
 
   const progStart = Q.startDate ? mondayOf(Q.startDate) : (function(){
