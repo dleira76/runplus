@@ -208,7 +208,26 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
 /* Weeks */
 .plan-body{padding:14px 16px 40px}
 .week-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden}
-.week-hdr{display:grid;grid-template-columns:64px 1fr 24px;align-items:center;gap:0;padding:14px 14px;background:#eae7e0;cursor:pointer;user-select:none;min-height:64px;border-bottom:2px solid #d4cfc6}
+.week-hdr{display:grid;grid-template-columns:64px 1fr 24px;align-items:center;gap:0;padding:14px 14px;background:#eae7e0;cursor:pointer;user-select:none;min-height:64px;border-bottom:2px solid #d4cfc6;position:relative}
+/* Bordure gauche colorée par phase */
+.week-hdr::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:0}
+.week-card[data-phase="phase1"] .week-hdr::before{background:#3d7be0}
+.week-card[data-phase="phase2"] .week-hdr::before{background:#9b59b6}
+.week-card[data-phase="phase3"] .week-hdr::before{background:#c0392b}
+.week-card[data-phase="spec"] .week-hdr::before{background:#c0392b}
+.week-card[data-phase="taper"] .week-hdr::before{background:#e8a730}
+.week-card[data-phase="recup"] .week-hdr::before{background:#1d6b35}
+.week-card[data-phase="race"] .week-hdr::before{background:#1a1916}
+.week-card[data-phase="preprace"] .week-hdr::before{background:#e8a730}
+/* Barre de charge semaine */
+.wk-charge-bar{height:4px;background:var(--border);position:relative;overflow:hidden}
+.wk-charge-bar-fill{height:4px;border-radius:0;transition:width .4s ease}
+.week-card[data-phase="phase1"] .wk-charge-bar-fill{background:#3d7be0}
+.week-card[data-phase="phase2"] .wk-charge-bar-fill{background:#9b59b6}
+.week-card[data-phase="phase3"] .wk-charge-bar-fill,.week-card[data-phase="spec"] .wk-charge-bar-fill{background:#c0392b}
+.week-card[data-phase="taper"] .wk-charge-bar-fill,.week-card[data-phase="preprace"] .wk-charge-bar-fill{background:#e8a730}
+.week-card[data-phase="recup"] .wk-charge-bar-fill{background:#1d6b35}
+.week-card[data-phase="race"] .wk-charge-bar-fill{background:#1a1916}
 .w-num{font-size:10px;font-weight:700;color:#9b8f82;letter-spacing:.09em;text-transform:uppercase;line-height:1.2}
 .w-num span{display:block;font-size:26px;font-weight:800;color:#3d3a35;letter-spacing:-.02em;line-height:1}
 .w-info{min-width:0;padding-right:4px}
@@ -218,6 +237,44 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
 .week-card.open .w-chevron{transform:rotate(0deg)}
 .week-sessions{display:none;border-top:1px solid var(--border)}
 .week-card.open .week-sessions{display:block}
+/* Hero accueil plan */
+.plan-hero{margin:0 16px 14px;background:#1a1916;border-radius:20px;padding:20px 20px 16px;position:relative;overflow:hidden}
+.plan-hero-arc{position:absolute;right:-20px;top:-24px;opacity:.15;pointer-events:none}
+.plan-hero-label{font-size:11px;font-weight:700;color:rgba(247,246,243,.5);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.plan-hero-countdown{display:flex;align-items:baseline;gap:3px;margin-bottom:3px;line-height:1}
+.plan-hero-j{font-size:60px;font-weight:900;color:#f7f6f3;letter-spacing:-.04em;line-height:1}
+.plan-hero-num{font-size:60px;font-weight:900;color:#c0392b;letter-spacing:-.04em;line-height:1}
+.plan-hero-sub{font-size:12px;color:rgba(247,246,243,.5);margin-bottom:14px}
+.plan-hero-prog-bar{height:3px;background:rgba(247,246,243,.12);border-radius:2px;overflow:hidden;margin-bottom:16px}
+.plan-hero-prog-fill{height:3px;background:#c0392b;border-radius:2px}
+.plan-hero-stats{display:flex;gap:14px}
+.plan-hero-stat{text-align:left}
+.plan-hero-stat-val{font-size:17px;font-weight:800;color:#f7f6f3;font-family:var(--mono);line-height:1}
+.plan-hero-stat-lbl{font-size:9.5px;color:rgba(247,246,243,.4);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.plan-hero-sep{width:1px;background:rgba(247,246,243,.1)}
+/* Vue semaine sur écran accueil */
+.home-week-view{margin:0;padding:12px 16px 14px;border-top:1px solid var(--border)}
+.home-week-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-muted);margin-bottom:10px}
+.home-week-day{background:var(--surface);border-radius:10px;padding:9px 12px;display:flex;align-items:center;gap:10px;border:1px solid var(--border);margin-bottom:4px;transition:border-color .15s}
+.home-week-day.today{border-color:#c0392b;border-width:1.5px}
+.home-week-day.done-day{opacity:.8}
+.home-week-day-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.home-week-day.done-day .home-week-day-icon{background:#eef7f0;color:#1d6b35}
+.home-week-day.today .home-week-day-icon{background:#c0392b;color:#fff;font-size:12px}
+.home-week-day.pending .home-week-day-icon{background:var(--border);color:var(--fg-muted)}
+.home-week-day-info{flex:1;min-width:0}
+.home-week-day-name{font-size:12px;font-weight:700;color:var(--fg)}
+.home-week-day-sub{font-size:10.5px;color:var(--fg-muted);margin-top:1px}
+.home-week-day-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+/* Micro-animations séance validation */
+@keyframes rp-checkRing{0%{transform:scale(.6);opacity:0}40%{transform:scale(1.12)}60%{transform:scale(.97)}100%{transform:scale(1);opacity:1}}
+@keyframes rp-checkDraw{0%{stroke-dashoffset:30;opacity:0}30%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes rp-doneSlide{0%{transform:translateX(-8px);opacity:0}100%{transform:translateX(0);opacity:1}}
+@keyframes rp-paceIn{0%{transform:translateY(6px) scale(.95);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+.session.done .done-badge{animation:rp-checkRing .4s cubic-bezier(.22,1,.36,1) both}
+.session.done .sess-train{animation:rp-doneSlide .3s .1s cubic-bezier(.22,1,.36,1) both}
+.sess-train{display:inline-block}
+.allure-badge-anim{animation:rp-paceIn .4s cubic-bezier(.22,1,.36,1) both}
 /* Session */
 .session{padding:12px 14px 14px;border-bottom:1px solid var(--border)}
 .session:last-child{border-bottom:none}
@@ -2361,7 +2418,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.31";
+const GENERATOR_VERSION = "130.32";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -4197,6 +4254,48 @@ function renderHome(){
   });
   html += '</div>';
   cont.innerHTML = html;
+
+  // ── Vue semaine : séances du prog actif dans la semaine courante ─────
+  var activeId = getStarId() || (lib.length===1?lib[0].id:getActiveId&&getActiveId());
+  var activeEntry = activeId ? lib.find(function(e){return e.id===activeId;}) : null;
+  if(activeEntry && activeEntry.prog && activeEntry.prog.weeks){
+    var p=activeEntry.prog;
+    var todayISO=new Date().toLocaleDateString('sv');
+    var curWk=p.weeks.find(function(wk){return wk.dateStart&&wk.dateEnd&&wk.dateStart<=todayISO&&wk.dateEnd>=todayISO;});
+    if(!curWk) curWk=p.weeks.find(function(wk){return wk.sessions&&wk.sessions.length>0;}); // fallback: 1ère semaine
+    if(curWk && curWk.sessions && curWk.sessions.length>0){
+      var doneSt=activeEntry.done||{};
+      var trainSt=activeEntry.train||{};
+      var DOW=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+      var MONTHS=['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'];
+      var dayRows='';
+      curWk.sessions.forEach(function(s,si){
+        var isDone=!!(doneSt[s.id]||(trainSt[s.id+'__done']));
+        var isToday=s.date&&s.date===todayISO;
+        var state=isDone?'done-day':isToday?'today':'pending';
+        var dayLabel='';
+        if(s.date){var dt=new Date(s.date+'T12:00:00');dayLabel=DOW[dt.getDay()]+' '+dt.getDate()+' '+MONTHS[dt.getMonth()];}
+        var sessLabel=({footing:'Footing',long:'Sortie longue',recup:'Récupération',cotes:'Côtes',tempo:'Tempo',vma:'VMA',renfo:'Renfo',preprace:'Course test',race:'Course'}[s.type])||s.title||s.type||'Séance';
+        var dur=s.totalMin>0?Math.round(s.totalMin)+' min':'';
+        var subTxt=dur?(dayLabel?dayLabel+' · '+dur:dur):(dayLabel||'');
+        var iconHtml=isDone?'✓':isToday?'▶':'●';
+        var badgeHtml=isDone?'<span class="home-week-day-badge" style="color:#1d6b35;background:#eef7f0">Fait</span>'
+          :isToday?'<span class="home-week-day-badge" style="color:#c0392b;background:#fbeae8">Auj.</span>'
+          :(s.date&&s.date>todayISO?'<span class="home-week-day-badge" style="color:var(--fg-muted);background:var(--border)">À venir</span>':'');
+        dayRows+='<div class="home-week-day '+state+'" onclick="homeOpenProg(\''+activeId+'\')"><div class="home-week-day-icon">'+iconHtml+'</div><div class="home-week-day-info"><div class="home-week-day-name">'+escHtml(sessLabel)+'</div><div class="home-week-day-sub">'+escHtml(subTxt)+'</div></div>'+badgeHtml+'</div>';
+      });
+      var wkNum=curWk.num||'';
+      var wkLabel='Semaine '+(wkNum?wkNum+' · ':'')+(curWk.dateStart&&curWk.dateEnd?shortDateRange(curWk.dateStart,curWk.dateEnd):'en cours');
+      cont.insertAdjacentHTML('afterend','<div class="home-week-view"><div class="home-week-title">'+wkLabel+'</div>'+dayRows+'</div>');
+    }
+  }
+}
+
+function shortDateRange(d1,d2){
+  if(!d1||!d2)return'';
+  var MONTHS=['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'];
+  var a=new Date(d1+'T12:00:00'),b=new Date(d2+'T12:00:00');
+  return a.getDate()+' '+MONTHS[a.getMonth()]+' – '+b.getDate()+' '+MONTHS[b.getMonth()];
 }
 
 function escHtml(s){
@@ -4827,13 +4926,58 @@ function renderPlan(prog){
   // Détecter si plan importé (non généré nativement par l'app)
   const isImportedPlan = !!prog._source || !prog.generatorVersion;
 
+  // ── Hero accueil plan ────────────────────────────────────────────────
+  (()=>{
+    const todayDt=new Date();
+    const raceDt=raceDate?new Date(raceDate+'T12:00:00'):null;
+    const daysLeft=raceDt?Math.ceil((raceDt-todayDt)/86400000):null;
+    let sessTotal=0,sessDone=0,kmDone=0,minDone=0;
+    weeks.forEach(wk=>{(wk.sessions||[]).forEach(s=>{
+      sessTotal++;
+      const done=DONE[s.id]||!!(TRAIN_DATA[s.id+'__done']);
+      if(done){sessDone++;const td=TRAIN_DATA[s.id];if(td&&td.km)kmDone+=parseFloat(td.km)||0;if(s.totalMin)minDone+=s.totalMin;}
+    });});
+    const pct=sessTotal>0?Math.round(sessDone/sessTotal*100):0;
+    const heroEl=document.createElement('div');
+    heroEl.className='plan-hero';
+    const radius=110, circ=2*Math.PI*radius;
+    const arcFill=circ*(1-pct/100);
+    heroEl.innerHTML=`
+      <svg class="plan-hero-arc" width="260" height="200" viewBox="0 0 260 200">
+        <circle cx="150" cy="150" r="${radius}" fill="none" stroke="#f7f6f3" stroke-width="12" stroke-dasharray="${circ.toFixed(0)}" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-210 150 150)"/>
+        <circle cx="150" cy="150" r="${radius}" fill="none" stroke="#c0392b" stroke-width="12" stroke-dasharray="${circ.toFixed(0)}" stroke-dashoffset="${arcFill.toFixed(0)}" stroke-linecap="round" transform="rotate(-210 150 150)"/>
+      </svg>
+      <div class="plan-hero-label">${raceName||distName(dist)||'Programme'}${raceDate?' · '+humanDate(raceDate):''}</div>
+      ${daysLeft!==null?`<div class="plan-hero-countdown"><span class="plan-hero-j">J–</span><span class="plan-hero-num">${Math.max(0,daysLeft)}</span></div><div class="plan-hero-sub">Reste ${Math.max(0,daysLeft)} jour${daysLeft>1?'s':''} \xb7 Plan \xe0 ${pct}% compl\xe9t\xe9</div>`:`<div class="plan-hero-countdown"><span class="plan-hero-num">${pct}%</span></div><div class="plan-hero-sub">Programme compl\xe9t\xe9 \xe0 ${pct}%</div>`}
+      <div class="plan-hero-prog-bar"><div class="plan-hero-prog-fill" style="width:${pct}%"></div></div>
+      <div class="plan-hero-stats">
+        <div class="plan-hero-stat"><div class="plan-hero-stat-val">${sessDone}</div><div class="plan-hero-stat-lbl">s\xe9ances faites</div></div>
+        <div class="plan-hero-sep"></div>
+        <div class="plan-hero-stat"><div class="plan-hero-stat-val">${kmDone>0?kmDone.toFixed(0):'—'}</div><div class="plan-hero-stat-lbl">km courus</div></div>
+        <div class="plan-hero-sep"></div>
+        <div class="plan-hero-stat"><div class="plan-hero-stat-val">${minDone>0?Math.round(minDone/60)+'h':'—'}</div><div class="plan-hero-stat-lbl">entra\xeenement</div></div>
+      </div>`;
+    body.appendChild(heroEl);
+  })();
+
+  // ── Charge max toutes semaines (normalisation barre) ─────────────────
+  const chargeMax=weeks.reduce((mx,wk)=>{
+    const c=(wk.sessions||[]).reduce((s,sess)=>s+(sess.totalMin||sess.dur||0),0);
+    return Math.max(mx,c);
+  },0);
+
   weeks.forEach((wk,wi)=>{
     const card=document.createElement('div');
     card.className='week-card';
     card.id='wcard'+wk.num;
+    card.dataset.phase=wk.phase||'phase1';
     const phaseLabel={phase1:'Fondation',phase2:'Developpement',phase3:'Specifique',spec:'Preparation',taper:'Affutage',recup:'Recuperation',race:'Course',preprace:'Course test'}[wk.phase]||'Preparation';
     const badgeCls='w-badge'+({taper:' taper',recup:' recup',race:' race',phase1:'',phase2:'',phase3:'',spec:'',preprace:''}[wk.phase]||'');
     const shortDate=d=>{if(!d)return'';const dt=new Date(d+'T12:00:00');const mo=['jan','fev','mar','avr','mai','juin','juil','aout','sep','oct','nov','dec'][dt.getMonth()];return dt.getDate()+' '+mo;};
+
+    // Barre de charge
+    const chargeMin=(wk.sessions||[]).reduce((s,sess)=>s+(sess.totalMin||sess.dur||0),0);
+    const chargePct=chargeMax>0?Math.min(100,Math.round(chargeMin/chargeMax*100)):0;
 
     // Séances à afficher : sessions originales + renfo injectés à la volée si switch activé
     let displaySessions = wk.sessions;
@@ -4854,6 +4998,7 @@ function renderPlan(prog){
       </div>
       <div class="w-chevron">&#9650;</div>
     </div>
+    <div class="wk-charge-bar"><div class="wk-charge-bar-fill" style="width:${chargePct}%"></div></div>
     <div class="week-sessions" id="wss${wk.num}">${displaySessions.map((s,si)=>buildSessHTML(s,wk.num,si)).join('')}</div>`;
     body.appendChild(card);
   });
