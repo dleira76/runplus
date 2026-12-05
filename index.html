@@ -129,6 +129,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
 .btn-hdr-add:hover{background:var(--accent);color:#fff}
 .btn-hdr-vma{color:#6b35b0}
 .btn-hdr-vma:hover{background:#6b35b0;color:#fff}
+.btn-hdr-gps{color:#1a7a4a}
+.btn-hdr-gps:hover{background:#1a7a4a;color:#fff}
 .sep-hdr{width:1px;height:18px;background:var(--border);margin:0 2px;flex-shrink:0}
 /* Tooltip desktop */
 .btn-hdr::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-size:11px;font-weight:600;white-space:nowrap;padding:4px 8px;border-radius:5px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:10}
@@ -908,6 +910,70 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
   </div>
 </div>
 
+
+<!-- ══ MODAL COURSE GPS DU JOUR ═══════════════════════════════════════════ -->
+<div id="racegps-modal" onclick="if(event.target===this)closeRaceGps()" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s">
+  <div id="racegps-sheet" onclick="event.stopPropagation()" style="background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:520px;padding:0 0 env(safe-area-inset-bottom,16px);transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:92dvh;overflow-y:auto">
+    <div style="width:36px;height:4px;border-radius:2px;background:var(--border);margin:12px auto 4px"></div>
+    <div style="padding:12px 20px 4px;display:flex;align-items:center;justify-content:space-between">
+      <div style="font-size:17px;font-weight:800;color:var(--fg)">📍 Course GPS</div>
+      <button onclick="closeRaceGps()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--fg-muted);padding:4px 8px">✕</button>
+    </div>
+    <div style="padding:4px 20px 20px">
+      <p style="font-size:12.5px;color:var(--fg-muted);margin-bottom:16px;line-height:1.5">Lance une course libre avec guidage GPS vocal. Tu seras averti(e) si tu t'écartes de plus de 0,5 km/h de ton allure cible.</p>
+
+      <div class="q-field">
+        <label class="q-label">📏 Distance (km)</label>
+        <input type="number" id="rg-km" class="q-input" min="1" max="200" step="0.1" placeholder="ex : 10" oninput="rgCalcPace()">
+      </div>
+
+      <div class="q-field">
+        <label class="q-label">🎯 Objectif</label>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <button id="rg-tab-time" onclick="rgSetTab('time')" style="flex:1;padding:8px;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:13px;font-weight:700;cursor:pointer">⏱ Temps</button>
+          <button id="rg-tab-pace" onclick="rgSetTab('pace')" style="flex:1;padding:8px;border-radius:8px;border:2px solid var(--border);background:transparent;color:var(--fg-mid);font-size:13px;font-weight:700;cursor:pointer">⚡ Allure</button>
+        </div>
+
+        <!-- Mode Temps -->
+        <div id="rg-panel-time">
+          <label class="q-label" style="margin-top:0">Temps objectif</label>
+          <div class="dur-display" id="rgDurDisplay" onclick="focusDurPad('rg')" style="cursor:pointer">
+            <span id="rgH1" class="dur-d">0</span><span id="rgH2" class="dur-d">0</span><span class="dur-sep">:</span><span id="rgM1" class="dur-d">0</span><span id="rgM2" class="dur-d">0</span><span class="dur-sep">:</span><span id="rgS1" class="dur-d">0</span><span id="rgS2" class="dur-d">0</span>
+          </div>
+          <input type="hidden" id="rgDoneDur">
+          <div class="dur-pad" id="rgDurPad">
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(1)">1</button>
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(2)">2</button>
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(3)">3</button>
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(4)">4</button>
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(5)">5</button>
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(6)">6</button>
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(7)">7</button>
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(8)">8</button>
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(9)">9</button>
+            <button class="dp-key dp-del" onclick="focusDurPad('rg');dpDel()">⌫</button>
+            <button class="dp-key" onclick="focusDurPad('rg');dpKey(0)">0</button>
+            <button class="dp-key dp-ok" onclick="focusDurPad('rg');dpConfirm()">OK</button>
+          </div>
+        </div>
+
+        <!-- Mode Allure -->
+        <div id="rg-panel-pace" style="display:none">
+          <label class="q-label" style="margin-top:0">Allure cible (min/km)</label>
+          <input type="text" id="rg-pace" class="q-input" placeholder="ex : 5:30" pattern="[0-9]+:[0-5][0-9]" oninput="rgCalcPace()">
+        </div>
+      </div>
+
+      <!-- Résumé calculé -->
+      <div id="rg-summary" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.8">
+        <div id="rg-summary-text" style="color:var(--fg)"></div>
+      </div>
+
+      <div id="rg-err" style="display:none;color:#c0392b;font-size:12.5px;margin-bottom:10px"></div>
+      <button class="btn-primary" onclick="launchRaceGps()" style="margin-top:4px;background:#1a7a4a;border-color:#1a7a4a">📍 Lancer la course GPS</button>
+    </div>
+  </div>
+</div>
 <!-- ══ MODALE DÉTAIL EXERCICE RENFO ══════════════════════════════════════ -->
 <!-- ── Modal Ajouter course ── -->
 <div id="addrun-modal" onclick="closeAddRun(event)" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s">
@@ -1305,6 +1371,9 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
         <button class="btn-hdr btn-hdr-add" data-tip="+ Course" onclick="openPopHdr(this,'+ Course','Enregistre une course libre réalisée : distance, durée, type. Elle apparaît dans ton graphique de progression.','#c0392b','openAddRun()')">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
+        <button class="btn-hdr btn-hdr-gps" data-tip="Course GPS" onclick="openRaceGps()">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6.5" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 2C5.515 2 3.5 4.015 3.5 6.5c0 3.5 4.5 7.5 4.5 7.5s4.5-4 4.5-7.5C12.5 4.015 10.485 2 8 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </button>
         <button class="btn-hdr btn-hdr-vma" data-tip="Test VMA" onclick="openPopHdr(this,'Test VMA','Lance ou planifie un test VMA (protocole Léger &amp; Boucher) pour recalibrer ton programme sur ta forme actuelle.','#6b35b0','openAddVmaTest()')">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 10l3-6 2 4 2-3 2 5 2-4 1 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -1613,6 +1682,18 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
     <div class="tl-stats" id="tlStats" style="display:none"></div>
     <div class="tl-bar" id="tlBar"></div>
     <!-- Bouton stop VMA — visible uniquement pendant un test VMA (v89) -->
+    <!-- Widget GPS distance — visible uniquement pendant course GPS libre -->
+    <div id="tlGpsWidget" style="display:none;margin:10px 16px 0;padding:12px 14px;background:#edf7f1;border:1px solid #a8d8ba;border-radius:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <div style="font-size:12px;font-weight:700;color:#1a7a4a;letter-spacing:.04em">📍 GPS</div>
+        <div style="font-size:11px;color:#1a7a4a" id="tlGpsSpeed">— km/h</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="font-size:22px;font-weight:800;color:#1a7a4a;font-variant-numeric:tabular-nums" id="tlGpsDist">0 m</div>
+        <div style="flex:1;height:6px;background:#c8ead6;border-radius:3px;overflow:hidden"><div id="tlGpsBar" style="height:100%;background:#1a7a4a;width:0%;transition:width .5s"></div></div>
+        <div style="font-size:12px;color:#1a7a4a;white-space:nowrap" id="tlGpsTarget"></div>
+      </div>
+    </div>
     <button id="tlVmaStopBtn" onclick="vmaStopFromTL()" style="display:none;width:calc(100% - 32px);margin:10px 16px 0;padding:16px;border-radius:14px;border:none;background:#c0392b;color:#fff;font-size:16px;font-weight:800;cursor:pointer;letter-spacing:.01em">🛑 Je n'arrive plus à maintenir — noter ma VMA</button>
     <div class="tl-list" id="tlList"></div>
   </div>
@@ -2447,7 +2528,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.39";
+const GENERATOR_VERSION = "130.40";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -5996,7 +6077,9 @@ let _gpsEnabled = (localStorage.getItem('rp_gps')==='true');
 let _gpsWatchId = null;
 let _gpsSpeed = null;         // vitesse actuelle en km/h (null = pas de fix)
 let _gpsLastAlert = -Infinity; // timestamp dernière alerte vocale
-const GPS_TOLERANCE = 0.3;    // ±0.3 km/h
+let _gpsDistM = 0;            // distance parcourue GPS en mètres (session en cours)
+let _gpsLastPos = null;       // {lat, lon} dernière position connue
+const GPS_TOLERANCE = 0.5;    // ±0.5 km/h
 const GPS_ALERT_COOLDOWN = 45; // secondes minimum entre deux alertes
 
 function gpsToggle(){
@@ -6018,12 +6101,20 @@ function _updateGpsSwitch(){
 function _gpsStart(){
   if(!_gpsEnabled||_gpsWatchId!==null)return;
   if(!navigator.geolocation){toast('GPS non disponible sur cet appareil');return;}
+  _gpsDistM=0; _gpsLastPos=null;
   _gpsWatchId=navigator.geolocation.watchPosition(
     pos=>{
       // vitesse en m/s → km/h
       const spd=pos.coords.speed;
       _gpsSpeed=(spd!=null&&spd>=0)?spd*3.6:null;
+      // Accumulation distance haversine
+      const lat=pos.coords.latitude, lon=pos.coords.longitude;
+      if(_gpsLastPos&&pos.coords.accuracy<40){
+        _gpsDistM+=_haversineM(_gpsLastPos.lat,_gpsLastPos.lon,lat,lon);
+      }
+      _gpsLastPos={lat,lon};
       _gpsCheckAlert();
+      _gpsUpdateDistUI();
     },
     err=>{_gpsSpeed=null;},
     {enableHighAccuracy:true,maximumAge:1000,timeout:5000}
@@ -6032,6 +6123,29 @@ function _gpsStart(){
 function _gpsStop(){
   if(_gpsWatchId!==null){navigator.geolocation.clearWatch(_gpsWatchId);_gpsWatchId=null;}
   _gpsSpeed=null;
+}
+function _haversineM(lat1,lon1,lat2,lon2){
+  const R=6371000,r=Math.PI/180;
+  const dLat=(lat2-lat1)*r, dLon=(lon2-lon1)*r;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function _gpsUpdateDistUI(){
+  const el=document.getElementById('tlGpsDist');
+  if(!el)return;
+  const km=(_gpsDistM/1000);
+  el.textContent=km>=1?km.toFixed(2)+' km':(Math.round(_gpsDistM)+' m');
+  // Vitesse actuelle
+  const spdEl=document.getElementById('tlGpsSpeed');
+  if(spdEl) spdEl.textContent=_gpsSpeed!=null?_gpsSpeed.toFixed(1)+' km/h':'— km/h';
+  // Si course GPS libre : comparer distance parcourue vs distance cible
+  if(_raceGpsTargetKm>0){
+    const pct=Math.min(100,km/_raceGpsTargetKm*100);
+    const bar=document.getElementById('tlGpsBar');
+    if(bar) bar.style.width=pct+'%';
+    const tgt=document.getElementById('tlGpsTarget');
+    if(tgt) tgt.textContent=_raceGpsTargetKm.toFixed(1)+' km';
+  }
 }
 
 // Extrait la vitesse cible (km/h) de l'étape en cours
@@ -6181,6 +6295,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // TIMELINE
 // =======================================================================
 let TL_SESS=null, TL_STEPS=[], TL_TOTAL=0;
+let _raceGpsTargetKm=0; // distance cible pour course GPS libre (0 = pas de course libre)
 let _running=false, _startWall=null, _elapsed=0, _ival=null;
 let _curStep=-1, _announced=-1;
 const ANNOUNCE_AHEAD=10, BEEP_AHEAD=5;
@@ -6248,6 +6363,13 @@ function openTL(id){
   // Bouton stop VMA : visible uniquement pour vma_test
   const stopBtn=document.getElementById('tlVmaStopBtn');
   if(stopBtn) stopBtn.style.display=TL_SESS.type==='vma_test'?'':'none';
+  // Widget GPS : visible uniquement pour course GPS libre
+  _raceGpsTargetKm=0;
+  const gpsW=document.getElementById('tlGpsWidget');
+  if(gpsW) gpsW.style.display='none';
+  // Affichage séance effectuée : masqué pour course GPS
+  const doneLbl=document.getElementById('tlDoneLbl');
+  if(doneLbl) doneLbl.style.display='';
   document.getElementById('tlOverlay').classList.add('open');
   wakelock();
   if(_voiceEnabled) preloadVoice(TL_STEPS);
@@ -6401,7 +6523,9 @@ function chronoToggle(){
 
 function chronoReset(){
   clearInterval(_ival); _running=false; _elapsed=0; _startWall=null; _curStep=-1; _announced=-1; _encourageLastFired=-1;
-  _gpsStop(); _gpsLastAlert=-Infinity;
+  _gpsStop(); _gpsLastAlert=-Infinity; _gpsDistM=0; _gpsLastPos=null;
+  const distEl=document.getElementById('tlGpsDist'); if(distEl) distEl.textContent='0 m';
+  const barEl=document.getElementById('tlGpsBar'); if(barEl) barEl.style.width='0%';
   document.getElementById('tlBtnPlay').textContent='▶ Démarrer';
   document.getElementById('tlBtnPlay').classList.remove('play');
   document.getElementById('tlChrono').textContent='00:00:00';
@@ -6807,6 +6931,139 @@ function closeRenfoModal(e) {
   _renfoTimer = null;
   document.getElementById('renfo-modal').classList.remove('open');
   document.body.style.overflow = '';
+}
+
+// ── Course GPS du jour ──────────────────────────────────────────────────────
+let _rgTab='time'; // 'time' | 'pace'
+
+function openRaceGps(){
+  _rgTab='time';
+  document.getElementById('rg-km').value='';
+  document.getElementById('rg-pace').value='';
+  document.getElementById('rg-err').style.display='none';
+  document.getElementById('rg-summary').style.display='none';
+  dpSetValue('00:00:00','rg');
+  rgSetTab('time');
+  const modal=document.getElementById('racegps-modal');
+  const sheet=document.getElementById('racegps-sheet');
+  modal.style.opacity='1'; modal.style.pointerEvents='all';
+  sheet.style.transform='translateY(0)';
+  setTimeout(()=>focusDurPad('rg'),200);
+}
+
+function closeRaceGps(){
+  const modal=document.getElementById('racegps-modal');
+  const sheet=document.getElementById('racegps-sheet');
+  sheet.style.transform='translateY(100%)';
+  setTimeout(()=>{modal.style.opacity='0';modal.style.pointerEvents='none';},300);
+}
+
+function rgSetTab(tab){
+  _rgTab=tab;
+  const isTime=tab==='time';
+  document.getElementById('rg-panel-time').style.display=isTime?'':'none';
+  document.getElementById('rg-panel-pace').style.display=isTime?'none':'';
+  const btnT=document.getElementById('rg-tab-time');
+  const btnP=document.getElementById('rg-tab-pace');
+  btnT.style.background=isTime?'var(--accent)':'transparent';
+  btnT.style.color=isTime?'#fff':'var(--fg-mid)';
+  btnT.style.borderColor=isTime?'var(--accent)':'var(--border)';
+  btnP.style.background=!isTime?'var(--accent)':'transparent';
+  btnP.style.color=!isTime?'#fff':'var(--fg-mid)';
+  btnP.style.borderColor=!isTime?'var(--accent)':'var(--border)';
+  rgCalcPace();
+}
+
+function rgCalcPace(){
+  const km=parseFloat(document.getElementById('rg-km').value||'0');
+  const sumEl=document.getElementById('rg-summary');
+  const sumTxt=document.getElementById('rg-summary-text');
+  if(km<=0){sumEl.style.display='none';return;}
+  let speedKmh=null, paceStr=null, totalMin=null;
+  if(_rgTab==='time'){
+    const dur=document.getElementById('rgDoneDur').value||'';
+    const p=dur.split(':').map(Number);
+    if(p.length===3){
+      totalMin=p[0]*60+p[1]+p[2]/60;
+      if(totalMin>0){speedKmh=km/(totalMin/60);paceStr=fmtPace(speedKmh);}
+    }
+  } else {
+    const paceVal=document.getElementById('rg-pace').value.trim();
+    const pm=paceVal.match(/^(\d+):([0-5]\d)$/);
+    if(pm){const paceSec=parseInt(pm[1])*60+parseInt(pm[2]);speedKmh=3600/paceSec;totalMin=km/speedKmh*60;paceStr=paceVal;}
+  }
+  if(!speedKmh||speedKmh<=0){sumEl.style.display='none';return;}
+  const totalSecCalc=Math.round(totalMin*60);
+  const h=Math.floor(totalSecCalc/3600), m=Math.floor((totalSecCalc%3600)/60), s=totalSecCalc%60;
+  const durStr=(h>0?h+'h':'')+String(m).padStart(h>0?2:1,'0')+'min'+(s>0?' '+String(s).padStart(2,'0')+'s':'');
+  sumTxt.innerHTML=`<b>${km} km</b> · <b>${paceStr}/km</b> · <b>${speedKmh.toFixed(1)} km/h</b><br><span style="color:var(--fg-mid);font-size:12px">Durée estimée : ${durStr}</span>`;
+  sumEl.style.display='block';
+}
+
+function launchRaceGps(){
+  const km=parseFloat(document.getElementById('rg-km').value||'0');
+  const errEl=document.getElementById('rg-err');
+  errEl.style.display='none';
+  if(km<=0){errEl.textContent='Saisis une distance.';errEl.style.display='block';return;}
+  let speedKmh=null, paceStr=null, totalMin=null;
+  if(_rgTab==='time'){
+    const dur=document.getElementById('rgDoneDur').value||'';
+    const p=dur.split(':').map(Number);
+    if(p.length===3){totalMin=p[0]*60+p[1]+p[2]/60;if(totalMin>0){speedKmh=km/(totalMin/60);paceStr=fmtPace(speedKmh);}}
+  } else {
+    const paceVal=document.getElementById('rg-pace').value.trim();
+    const pm=paceVal.match(/^(\d+):([0-5]\d)$/);
+    if(pm){const paceSec=parseInt(pm[1])*60+parseInt(pm[2]);speedKmh=3600/paceSec;totalMin=km/speedKmh*60;paceStr=paceVal;}
+  }
+  if(!speedKmh||speedKmh<=0){errEl.textContent='Saisis un temps ou une allure valide.';errEl.style.display='block';return;}
+  // Fermer modal
+  closeRaceGps();
+  // Construire la session en mémoire
+  const totalSecCalc=Math.round(totalMin*60);
+  const stepTxt=`Course libre · ${km} km · ${speedKmh.toFixed(1)} km/h · ${paceStr}/km`;
+  const sess={
+    id:'racegps_'+Date.now(),
+    type:'racegps',
+    title:`Course libre ${km} km`,
+    steps:[{t:'qual',d:totalMin,s:speedKmh.toFixed(1)+' km/h',txt:stepTxt}]
+  };
+  // Mémoriser la distance cible pour la barre GPS
+  _raceGpsTargetKm=km;
+  // Activer GPS si pas déjà actif
+  if(!_gpsEnabled){
+    _gpsEnabled=true;
+    localStorage.setItem('rp_gps','true');
+    _updateGpsSwitch();
+  }
+  // Injecter dans TL_SESS et ouvrir la timeline directement
+  TL_SESS=sess;
+  TL_STEPS=sess.steps.map((s,i)=>{const st=i===0?0:TL_STEPS[i-1]?.endSec||0;return{...s,startSec:st,endSec:st+(s.d||0)*60};});
+  // Recalculer proprement
+  let cum=0;
+  TL_STEPS=sess.steps.map(s=>{const st=cum;cum+=(s.d||0)*60;return{...s,startSec:st,endSec:cum};});
+  TL_TOTAL=cum;
+  // Afficher la timeline
+  const overlay=document.getElementById('tlOverlay');
+  document.getElementById('tlTitle').textContent=sess.title;
+  document.getElementById('tlTotal').textContent='Distance : '+km+' km · Allure : '+paceStr+'/km';
+  document.getElementById('tlDoneLbl').style.display='none';
+  updateDoneUI(false);
+  // Afficher widget GPS
+  const gpsWidget=document.getElementById('tlGpsWidget');
+  if(gpsWidget){gpsWidget.style.display='block';const tgt=document.getElementById('tlGpsTarget');if(tgt)tgt.textContent=km+' km';}
+  renderBar();
+  chronoReset();
+  _encourageEnabled=(localStorage.getItem('rp_encourage')!=='false');
+  _hrEnabled=(localStorage.getItem('rp_hr')==='true');
+  _updateEncourageSwitch(); _updateHrSwitch();
+  planEncourageTimes(TL_TOTAL);
+  planHrTimes(TL_TOTAL);
+  renderTLList(-1);
+  const stopBtn=document.getElementById('tlVmaStopBtn');
+  if(stopBtn) stopBtn.style.display='none';
+  overlay.classList.add('open');
+  wakelock();
+  setTimeout(()=>speakStep(`Course de ${km} kilomètres à ${speedKmh.toFixed(1)} kilomètres heure. Bonne course !`), 300);
 }
 
 // ── Modal Ajouter une course libre ─────────────────────────────────────────
@@ -7831,7 +8088,8 @@ function hhmmssToSec(str){
 // ctx = 'done' (modal séance) | 'addrun' (modal + Course)
 const _dpState = {
   done:   { digits:[0,0,0,0,0,0], displayId:'durDisplay',  hiddenId:'doneDur',    ids:['durH1','durH2','durM1','durM2','durS1','durS2'], accentOk:'var(--accent)', nextFocus:'doneKm' },
-  addrun: { digits:[0,0,0,0,0,0], displayId:'arDurDisplay', hiddenId:'arDoneDur', ids:['arH1','arH2','arM1','arM2','arS1','arS2'],       accentOk:'var(--accent)', nextFocus:'addrun-km' }
+  addrun: { digits:[0,0,0,0,0,0], displayId:'arDurDisplay', hiddenId:'arDoneDur', ids:['arH1','arH2','arM1','arM2','arS1','arS2'],       accentOk:'var(--accent)', nextFocus:'addrun-km' },
+  rg:     { digits:[0,0,0,0,0,0], displayId:'rgDurDisplay', hiddenId:'rgDoneDur', ids:['rgH1','rgH2','rgM1','rgM2','rgS1','rgS2'],       accentOk:'#1a7a4a',       nextFocus:'rg-km' }
 };
 let _dpCtx = 'done'; // contexte actif
 
@@ -7847,6 +8105,8 @@ function _dpRefresh(ctx){
   if(hidden) hidden.value=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
   // Pour addrun : recalcule l'allure à la volée
   if(ctx==='addrun') _arCalcPace();
+  // Pour rg : recalcule le résumé
+  if(ctx==='rg') rgCalcPace();
 }
 
 function dpSetValue(hhmmss, ctx){
@@ -7861,6 +8121,7 @@ function dpKey(n){ _dpState[_dpCtx].digits.shift(); _dpState[_dpCtx].digits.push
 function dpDel(){ _dpState[_dpCtx].digits.pop(); _dpState[_dpCtx].digits.unshift(0); _dpRefresh(_dpCtx); }
 function dpConfirm(){
   if(_dpCtx==='done') document.getElementById('doneKm').focus();
+  else if(_dpCtx==='rg'){rgCalcPace();document.getElementById('rg-km').focus();}
   else document.getElementById('addrun-km').focus();
 }
 function focusDurPad(ctx){ _dpCtx=ctx||'done'; }
