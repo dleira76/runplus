@@ -2447,7 +2447,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.37";
+const GENERATOR_VERSION = "130.39";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -5108,7 +5108,8 @@ function buildSessHTML(sess,wn,si){
   const td=TRAIN_DATA[sess.id];
   const label=SESS_LABELS[sess.type]||sess.title;
   const _fmtDoneDate=d=>{if(!d)return'';const dt=new Date(d+'T12:00:00');const mo=['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'][dt.getMonth()];return dt.getDate()+' '+mo;};
-  const trainBadge=td&&td.km?`<div class="sess-train">✓ ${td.km} km${td.pace?' . '+td.pace+'/km':''}${td.date?' · '+_fmtDoneDate(td.date):''}</div>`:'';
+  const _hrBadge=td&&td.hrMax?` · ❤️ ${td.hrMax} bpm${td.hrZones&&td.hrZones.length?' Z'+Math.max(...td.hrZones):''}`:''
+  const trainBadge=(td&&td.km)||_hrBadge?`<div class="sess-train">${td&&td.km?'✓ '+td.km+' km'+(td.pace?' . '+td.pace+'/km':'')+(td.date?' · '+_fmtDoneDate(td.date):''):'✓'}${_hrBadge}</div>`:'';
 
   // Test VMA : rendu spécial
   if(sess.type==='vma_test'){
@@ -6231,7 +6232,7 @@ function openTL(id){
   document.getElementById('tlTotal').textContent=TL_SESS.type==='vma_test'?'Durée variable · arrête quand tu n\'arrives plus':'Durée : '+fmtDurMin(TL_TOTAL/60);
   updateDoneUI(!!DONE[TL_SESS.id]);
   updateTrainBadge();
-  renderBar(); renderTLList(-1); updateTLStats();
+  renderBar(); updateTLStats();
   chronoReset();
   // Resynchroniser les états depuis localStorage (robustesse PWA offline)
   _encourageEnabled = (localStorage.getItem('rp_encourage') !== 'false');
@@ -6240,8 +6241,10 @@ function openTL(id){
   _updateHrSwitch();
   // Planifier les messages d'encouragement
   planEncourageTimes(TL_TOTAL);
-  // Planifier les prises de pulsations cardiaques
+  // Planifier les prises de pulsations cardiaques (DOIT être avant renderTLList)
   planHrTimes(TL_TOTAL);
+  // Rendu de la liste APRÈS planification HR pour que les marqueurs ❤️ apparaissent
+  renderTLList(-1);
   // Bouton stop VMA : visible uniquement pour vma_test
   const stopBtn=document.getElementById('tlVmaStopBtn');
   if(stopBtn) stopBtn.style.display=TL_SESS.type==='vma_test'?'':'none';
@@ -9620,6 +9623,12 @@ function checkHr(elSec){
   if(!_hrEnabled||!_hrTimes.length) return;
   for(let i=0;i<_hrTimes.length;i++){
     const t=_hrTimes[i];
+    // Avertissement 30 secondes avant
+    if(elSec>=t-30 && elSec<t-28 && !_hrFired[i]){
+      speakStep('Dans trente secondes, préparez-vous à prendre vos pulsations');
+      break;
+    }
+    // Mesure : fenêtre de 2 secondes autour du moment exact
     if(elSec>=t && elSec<t+2 && !_hrFired[i]){
       _hrFired[i]=true;
       speakStep('Prenez vos pulsations maintenant, retenez-les');
