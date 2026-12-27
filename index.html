@@ -932,7 +932,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px
       <button class="btn-back" onclick="qBack(10)">← Retour</button>
       <div class="q-num">Question 11 sur 11 — Optionnel</div>
       <div class="q-title">Tes meilleures courses 🏅</div>
-      <div class="q-sub">Saisis jusqu'à 5 résultats passés pour affiner ta VMA réelle. Tu peux ignorer cette étape si tu n'as pas de références.</div>
+      <div class="q-sub">Saisis jusqu'à 5 résultats passés à titre de repère. Le plan est construit à partir de ton objectif de course ; tes résultats ne servent que si aucun objectif n'est défini. Tu peux ignorer cette étape.</div>
       <div id="race-events-list"></div>
       <button class="btn-secondary" id="btn-add-event" onclick="addRaceEvent()" style="margin-bottom:12px">➕ Ajouter une course</button>
       <div class="vma-preview" id="vmaRacePreview" style="display:none;margin-bottom:12px"></div>
@@ -2401,7 +2401,7 @@ function updateVmaRacePreview(){
     }
     if(v*w > bestW){ bestW = v*w; bestEvLabel = `${ev.dist} km${ev.date ? ' · '+new Date(ev.date+'T12:00:00').toLocaleDateString('fr-FR',{month:'short',year:'numeric'}) : ''}`; }
   });
-  el.innerHTML = `<strong>🎯 VMA retenue : ${best} km/h</strong>${bestEvLabel ? ` <span style="font-size:11px;opacity:.65">(depuis : ${bestEvLabel})</span>` : ''}<br>
+  el.innerHTML = `<strong>📊 VMA d'après tes courses : ${best} km/h</strong> <span style="font-size:11px;opacity:.65">(repère, le plan suit ton objectif)</span>${bestEvLabel ? ` <span style="font-size:11px;opacity:.65">(depuis : ${bestEvLabel})</span>` : ''}<br>
 Z1 EF <span class="vma-zone vz-z1">${fmtSpeedRange(z.z1.min,z.z1.max)}</span> &nbsp;
 Z2 Endurance <span class="vma-zone vz-z2">${fmtSpeedRange(z.z2.min,z.z2.max)}</span><br>
 Z3 Seuil <span class="vma-zone vz-z3">${fmtSpeedRange(z.z3.min,z.z3.max)}</span> &nbsp;
@@ -2637,7 +2637,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.44";
+const GENERATOR_VERSION = "130.45";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -4129,8 +4129,9 @@ function generateProgram(){
   // VMA — priorité : 0) override recalibrage  1) courses passées saisies  2) objectif course  3) footing déclaré
   // v71 : partir de l'objectif est plus fiable que le footing (Daniels : marathon ≈ 76% VMA)
   const raceVMAval = Q.raceEvents && Q.raceEvents.length > 0 ? bestRaceVMA(Q.raceEvents) : null;
-  const goalVMA = !raceVMAval && gs > 0 && Q.dist ? estimateVMAFromGoal(Q.dist, gs) : null;
-  const vma = Q._vmaOverride || raceVMAval || goalVMA || estimateVMA(Q.speed);
+  // v130.45 : le plan se construit d'abord sur l'OBJECTIF ; les courses passées ne servent que sans objectif
+  const goalVMA = gs > 0 && Q.dist ? estimateVMAFromGoal(Q.dist, gs) : null;
+  const vma = Q._vmaOverride || goalVMA || raceVMAval || estimateVMA(Q.speed);
   const index = calcIndex(vma);
   const Z = calcZonesV2(vma, gs>0 ? goalSpeedKmh(Q.dist, gs) : null, Q.dist);
   const allureCible = gs>0 ? goalSpeedKmh(Q.dist, gs) : null;
