@@ -2005,6 +2005,19 @@ const N_STEPS = 11;
 const fmt2 = n => String(Math.floor(n)).padStart(2,'0');
 function fmtSec(s){ s=Math.max(0,Math.floor(s)); return `${fmt2(s/3600)}:${fmt2((s%3600)/60)}:${fmt2(s%60)}`; }
 function toSec(t){ if(!t)return 0; const p=t.split(':').map(Number); if(p.length===2)return p[0]*60+p[1]; if(p.length===3)return p[0]*3600+p[1]*60+p[2]; return 0; }
+// Fix v130.44 — temps de course : « 5:15 » sur un marathon = 5 h 15, pas 5 min 15 s.
+// 3 champs = H:MM:SS ; 1 champ = minutes ; 2 champs = MM:SS si l'allure est plausible (≤ 25 km/h), sinon H:MM.
+function parseRaceTime(str, distKm){
+  if(!str) return 0;
+  const p=String(str).trim().split(':').map(x=>parseFloat(x)||0);
+  if(p.length===1) return Math.round(p[0]*60);
+  if(p.length>=3) return Math.round(p[0]*3600+p[1]*60+p[2]);
+  const mmss=p[0]*60+p[1], hmm=p[0]*3600+p[1]*60;
+  if(!distKm||distKm<=0) return mmss;
+  if(mmss>0 && distKm/(mmss/3600)<=25) return mmss;
+  return hmm;
+}
+function evSec(ev){ return (ev&&ev.timeStr)?parseRaceTime(ev.timeStr,ev.dist):(ev?ev.timeSec:0); }
 function isoDate(d){ return d.toISOString().slice(0,10); }
 function humanDate(s){ return new Date(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); }
 function weeksUntil(s){ return Math.floor((new Date(s)-new Date())/(7*864e5)); }
@@ -2205,6 +2218,7 @@ function raceVMA(distKm, timeSec, denivelM){
   // Extrapoler vers 3 km (référence VMA)
   const t3km = correctedSec * Math.pow(3 / distKm, 1.06);
   const vma = 3 / (t3km / 3600);
+  if(!(vma>=5 && vma<=26)) return null; // Fix v130.44 : résultat irréaliste ignoré
   return Math.round(vma * 10) / 10;
 }
 
@@ -2216,7 +2230,7 @@ function bestRaceVMA(events){
   // Sans date → poids 0.9 par défaut (on lui fait confiance à 90%)
   let bestWeighted = 0;
   for(const ev of events){
-    const v = raceVMA(ev.dist, ev.timeSec, ev.denivel);
+    const v = raceVMA(ev.dist, evSec(ev), ev.denivel);
     if(!v) continue;
     const days = raceAgeDays(ev.date);
     let weight = 0.9; // sans date
@@ -2318,7 +2332,7 @@ function setEvtDistNum(idx, val){
 }
 function setEvtTime(idx, val){
   Q.raceEvents[idx].timeStr = val;
-  Q.raceEvents[idx].timeSec = toSec(val.indexOf(':')>-1 ? val : '0:'+val);
+  Q.raceEvents[idx].timeSec = parseRaceTime(val, Q.raceEvents[idx].dist);
   updateEvtVma(idx);
   updateVmaRacePreview();
 }
@@ -2354,10 +2368,10 @@ function updateEvtVma(idx){
   const ev = Q.raceEvents[idx];
   const el = document.getElementById('vma-ev-'+idx);
   if(!el) return;
-  if(!ev.dist || !ev.timeSec){ el.textContent=''; return; }
-  const v = raceVMA(ev.dist, ev.timeSec, ev.denivel||0);
+  if(!ev.dist || !evSec(ev)){ el.textContent=''; return; }
+  const v = raceVMA(ev.dist, evSec(ev), ev.denivel||0);
   if(!v){ el.textContent=''; return; }
-  const allure = ev.dist / (ev.timeSec/3600);
+  const allure = ev.dist / (evSec(ev)/3600);
   const ageLabel = ev.date ? raceAgeLabel(ev.date) : ' · (date non renseignée)';
   const days = raceAgeDays(ev.date);
   const stale = days !== null && days > 540; // > 18 mois → avertissement
@@ -2375,7 +2389,7 @@ function updateVmaRacePreview(){
   let bestEvLabel = '';
   let bestW = 0;
   Q.raceEvents.forEach(ev => {
-    const v = raceVMA(ev.dist, ev.timeSec, ev.denivel);
+    const v = raceVMA(ev.dist, evSec(ev), ev.denivel);
     if(!v) return;
     const days = raceAgeDays(ev.date);
     let w = 0.9;
@@ -2623,7 +2637,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.43";
+const GENERATOR_VERSION = "130.44";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
