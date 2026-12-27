@@ -2637,7 +2637,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.45";
+const GENERATOR_VERSION = "130.46";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -2920,6 +2920,11 @@ function fmtSpeedRange(minKmh, maxKmh){
   return a === b ? a+' km/h' : a+'–'+b+' km/h';
 }
 // fmtPace retourne le pace SANS "/km" (ex: "8:30") — à utiliser dans les textes qui ajoutent "/km" eux-mêmes
+// v130.46 : convertit « a–b km/h » ET « a km/h » en allure (avant, seule la dernière valeur d'une plage était convertie → « 4.7–10:10/km »)
+function kmhTextToPace(raw){
+  return String(raw).replace(/([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*km\/h/g,(_,a,b)=>
+    b ? fmtPace(parseFloat(a))+'–'+fmtPace(parseFloat(b))+'/km' : fmtPace(parseFloat(a))+'/km');
+}
 function fmtPace(kmh){ if(!kmh||kmh<=0)return '-'; const total=60/kmh; const m=Math.floor(total); const s=Math.round((total-m)*60); return `${m}:${fmt2(s)}`; }
 function zFmt(z){ return fmtSpeed(z.min)+' - '+fmtSpeed(z.max); }
 
@@ -5416,7 +5421,7 @@ function buildSessHTML(sess,wn,si){
     let cls='cool', speedTxt=st.s||'';
     let rawLabel=st.l||st.txt||'';
     // Convertir km/h → min/km si préférence active
-    let labelTxt=PREF_PACE?rawLabel.replace(/([\d.]+)\s*km\/h/g,(_,v)=>fmtPace(parseFloat(v))+'/km'):rawLabel;
+    let labelTxt=PREF_PACE?kmhTextToPace(rawLabel):rawLabel;
     if(st.t){
       cls = st.t==='qual'?'speed': st.t==='rest'?'rest': st.t==='active'?'cool':'cool';
     } else {
@@ -6539,13 +6544,13 @@ function stepLabel(s){
   });
   if(!PREF_PACE) return raw;
   // Convertir toutes les vitesses "X.X km/h" en "M:SS/km" dans le texte affiché
-  return raw.replace(/([\d.]+)\s*km\/h/g, (_,v)=>fmtPace(parseFloat(v))+'/km');
+  return kmhTextToPace(raw);
 }
 function stepSpeed(s){
   const raw = s.s||s.speed||'';
   if(!raw) return '';
   if(!PREF_PACE) return raw;
-  return raw.replace(/([\d.]+)\s*km\/h/g, (_,v) => fmtPace(parseFloat(v))+'/km');
+  return kmhTextToPace(raw);
 }
 function voiceTextRenfo(s){
   // Voix spécifique pour les exos renfo
