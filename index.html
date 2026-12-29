@@ -2637,7 +2637,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.46";
+const GENERATOR_VERSION = "130.47";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -9734,7 +9734,8 @@ function openPartialQuestionnaire(saved, missingFields){
       RACE_HISTORY = starEntry.history || [];
       setActiveId(starId);
       // Mise à jour version si nécessaire — merge : passé conservé, futur recalculé
-      if(PROG.generatorVersion !== GENERATOR_VERSION){
+      // Programme importé (_source) ou sans generatorVersion : JAMAIS régénéré, il reste tel quel
+      if(!PROG._source && PROG.generatorVersion && PROG.generatorVersion !== GENERATOR_VERSION){
         try {
           restoreQFromSaved(PROG);
           if(Q.dist && Q.raceDate && Q.speed){
