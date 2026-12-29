@@ -2637,7 +2637,7 @@ function togglePaceUnit(){
 // Principe: AUCUNE table de lookup copiée — tout est calculé
 //           en fonction de (VMA, phase, semaine, distance, index)
 // =======================================================================
-const GENERATOR_VERSION = "130.47";
+const GENERATOR_VERSION = "130.48";
 
 // =======================================================================
 // BIBLIOTHÈQUE RENFORCEMENT MUSCULAIRE
@@ -6406,6 +6406,27 @@ function startSilent(){if(_silentEl)return;try{_silentEl=new Audio(makeSilentWav
 function stopSilent(){if(!_silentEl)return;try{_silentEl.pause();}catch(e){}_silentEl=null;}
 async function wakelock(){try{_wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
 function relWakelock(){if(_wakeLock){try{_wakeLock.release();}catch(e){}_wakeLock=null;}}
+// v130.48 — écran allumé pendant un exercice de renfo ou le Bring Sally Up (verrou séparé de celui de la séance)
+var _kaNeed={renfo:false,sally:false}, _kaLock=null;
+async function keepAwake(k,on){
+  _kaNeed[k]=!!on;
+  const any=_kaNeed.renfo||_kaNeed.sally;
+  if(any){
+    if(!_kaLock){
+      try{
+        _kaLock=await navigator.wakeLock.request('screen');
+        _kaLock.addEventListener('release',function(){_kaLock=null;});
+        if(!(_kaNeed.renfo||_kaNeed.sally)){try{_kaLock.release();}catch(e){}_kaLock=null;}
+      }catch(e){_kaLock=null;}
+    }
+  } else if(_kaLock){
+    try{_kaLock.release();}catch(e){}
+    _kaLock=null;
+  }
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&(_kaNeed.renfo||_kaNeed.sally)) keepAwake(_kaNeed.renfo?'renfo':'sally',true);
+});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.getElementById('tlOverlay').classList.contains('open'))wakelock();});
 
 // =======================================================================
@@ -6978,6 +6999,7 @@ function renfoTimerStart() {
 function openRenfoModal(exo, exoKey, sessId, totalExos) {
   if (!exo) return;
   _renfoModalExo = {exo, exoKey, sessId, totalExos};
+  keepAwake('renfo',true);
   // Stop any running timer
   if (_renfoTimer && _renfoTimer.interval) clearInterval(_renfoTimer.interval);
   _renfoTimer = null;
@@ -7047,6 +7069,7 @@ function closeRenfoModal(e) {
   if (_renfoTimer && _renfoTimer.interval) clearInterval(_renfoTimer.interval);
   _renfoTimer = null;
   document.getElementById('renfo-modal').classList.remove('open');
+  keepAwake('renfo',false);
   document.body.style.overflow = '';
 }
 
@@ -10140,12 +10163,14 @@ let _sallyRunning = false;
 
 function openSallyModal(){
   document.getElementById('sally-modal').classList.add('open');
+  keepAwake('sally',true);
   sallyInitReminder();
 }
 function closeSallyModal(e){
   if(e && e.target !== document.getElementById('sally-modal')) return;
   if(_sallyRunning) return; // ne pas fermer pendant le workout
   document.getElementById('sally-modal').classList.remove('open');
+  keepAwake('sally',false);
 }
 function _sallyFmt(s){
   const m=Math.floor(s/60), sec=s%60;
